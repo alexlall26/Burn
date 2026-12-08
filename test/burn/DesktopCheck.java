@@ -33,8 +33,10 @@ public final class DesktopCheck {
         var model = new ModelRepository().load(Path.of(args[0]));
         var properties = new Properties();
         try (var reader = Files.newBufferedReader(Path.of("examples/profile.properties"))) { properties.load(reader); }
+        var tabs = onScreen(() -> BurnApp.createTabs(model));
         var panel = onScreen(() -> {
-            var view = new PredictionPanel(model);
+            require(!tabs.isEnabledAt(1),"comparison disabled at startup");
+            var view = (PredictionPanel)tabs.getComponentAt(0);
             for (String field : properties.stringPropertyNames()) {
                 Component input = named(view,field);
                 if (input instanceof JTextField text) text.setText(properties.getProperty(field));
@@ -45,7 +47,13 @@ public final class DesktopCheck {
         });
         long deadline = System.nanoTime()+TimeUnit.SECONDS.toNanos(10);
         while (onScreen(() -> panel.currentSession().isEmpty()) && System.nanoTime()<deadline) Thread.sleep(15);
+        onScreen(() -> { tabs.setSelectedIndex(1); return null; });
+        var table = onScreen(() -> (JTable)named(tabs,"Comparison table"));
+        waitForColumns(table,5);
         var session = onScreen(() -> {
+            require(table.getValueAt(0,1).equals("HIGH (predicted)"),"user risk");
+            require(table.getValueAt(0,2).toString().endsWith("(recorded)"),"reference risk");
+            tabs.setSelectedIndex(0);
             require(((JLabel)named(panel,"Result")).getText().equals("High"),"displayed risk");
             for (var entry : Map.of("LOW","0%","MODERATE","6%","HIGH","94%").entrySet())
                 require(((JProgressBar)named(panel,entry.getKey())).getString().equals(entry.getValue()),"displayed votes");
@@ -55,6 +63,7 @@ public final class DesktopCheck {
             ((JTextField)named(panel,"Sleep_Hours")).setText("3.9");
             ((JButton)named(panel,"Predict")).doClick(0);
             require(panel.currentSession().isEmpty(),"invalidated session");
+            require(!tabs.isEnabledAt(1) && table.getColumnCount()==0,"old comparison cleared");
             require(((JLabel)named(panel,"Age error")).getText().equals("Required"),"age error");
             require(!((JLabel)named(panel,"Sleep_Hours error")).getText().isBlank(),"sleep error");
             return saved;
@@ -65,7 +74,15 @@ public final class DesktopCheck {
         System.out.println("PASS: 32 Swing inputs, High (0/6/94), simultaneous errors, baseline invalidation, production matches and fixture J.");
     }
 
-    private static void checkFixture(ModelBundle model,PredictionSession source) {
+    private static void waitForColumns(JTable table,int count) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (onScreen(table::getColumnCount) != count) {
+            require(System.nanoTime() < deadline,"comparison table column count");
+            Thread.sleep(15);
+        }
+    }
+
+    private static void checkFixture(ModelBundle model,PredictionSession source) throws Exception {
         var schema = model.trainingReferences().schema();
         var input = new HashMap<>(source.input());
         input.put("Age",30);
@@ -89,6 +106,21 @@ public final class DesktopCheck {
         require(result.matches().get(0).distance()==0,"exact match");
         for (var match : result.matches().subList(1,3)) require(Math.abs(match.distance()-.2/13)<1e-9,"distance");
         require(result.excludedCount()==1 && result.recommendations().equals(Map.of("Practice Mindfulness",2)),"counts");
+        for (int count : new int[]{3,2}) {
+            var selected = count==3 ? rows : rows.stream().filter(r -> r.personId()==8 || r.personId()==12).toList();
+            var view = onScreen(() -> {
+                var panel = new ComparisonPanel(new ProfileMatcher(model.modelVersion(),new Dataset(selected,schema),stats),schema);
+                panel.setSession(high);
+                panel.showMatches();
+                return (JTable)named(panel,"Comparison table");
+            });
+            waitForColumns(view,count+2);
+            onScreen(() -> {
+                require("Profile 8".equals(view.getColumnName(2)) && "Profile 12".equals(view.getColumnName(3)),"displayed order");
+                if (count==3) require("Profile 25".equals(view.getColumnName(4)),"third match");
+                return null;
+            });
+        }
         var low = new PredictionSession(input,model.modelVersion(),new RandomForestPredictor.Prediction(BurnoutLabel.LOW,Map.of()));
         require(matcher.findBetterProfiles(low,3).status()==ProfileMatcher.Status.NO_LOWER_CATEGORY,"low baseline");
     }

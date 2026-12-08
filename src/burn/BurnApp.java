@@ -5,6 +5,25 @@ import java.nio.file.Path;
 import javax.swing.*;
 
 public final class BurnApp {
+    static JTabbedPane createTabs(ModelBundle model) {
+        var tabs = new JTabbedPane();
+        var prediction = new PredictionPanel(model);
+        var comparison = new ComparisonPanel(new ProfileMatcher(model), model.trainingReferences().schema());
+        tabs.addTab("Prediction", prediction);
+        tabs.addTab("Compare Profiles", comparison);
+        tabs.setEnabledAt(1, false);
+        prediction.addPropertyChangeListener("predictionSession", event -> {
+            var session = (PredictionSession)event.getNewValue();
+            comparison.setSession(session);
+            tabs.setEnabledAt(1, session != null);
+            if (session == null) tabs.setSelectedIndex(0);
+        });
+        tabs.addChangeListener(event -> {
+            if (tabs.getSelectedComponent() == comparison) comparison.showMatches();
+        });
+        return tabs;
+    }
+
     public static void main(String[] args) {
         Path file = args.length == 0 ? Path.of("Burn.burn") : Path.of(args[0]);
         SwingUtilities.invokeLater(() -> {
@@ -16,7 +35,7 @@ public final class BurnApp {
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
             new SwingModelLoader(file, model -> {
-                frame.setContentPane(new PredictionPanel(model));
+                frame.setContentPane(createTabs(model));
                 frame.revalidate();
                 frame.repaint();
             }, error -> {

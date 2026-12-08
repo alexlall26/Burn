@@ -137,9 +137,15 @@ public final class PredictionPanel extends JPanel {
 
     public Optional<PredictionSession> currentSession() { return Optional.ofNullable(session); }
 
+    private void setSession(PredictionSession next) {
+        var previous = session;
+        session = next;
+        firePropertyChange("predictionSession", previous, next);
+    }
+
     private void edited(String field) {
         revision++;
-        session = null;
+        setSession(null);
         result.setText("Awaiting prediction");
         errors.get(field).setText(" ");
         bars.values().forEach(b -> { b.setValue(0); b.setString("—"); });
@@ -148,7 +154,7 @@ public final class PredictionPanel extends JPanel {
 
     private void submit() {
         long request = ++revision;
-        session = null;
+        setSession(null);
         var input = new LinkedHashMap<String,Object>();
         var invalid = new ArrayList<String>();
         editors.forEach((name,editor) -> {
@@ -181,7 +187,7 @@ public final class PredictionPanel extends JPanel {
             protected void done() {
                 if (request != revision) return;
                 try {
-                    session = get();
+                    setSession(get());
                     result.setText(display(session.result().label()));
                     bars.forEach((label,bar) -> {
                         int percent = (int)Math.round(100 * session.result().voteFractions().get(label));

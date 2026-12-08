@@ -71,4 +71,6 @@ Enter all 32 fields across the four expandable sections and select **Predict**. 
 java -cp out burn.DesktopCheck Burn.burn
 ```
 
-The check fills the Swing controls with the example profile, verifies displayed votes, submits two invalid fields, and checks the lower-risk matcher against Assignment 3 fixture J. The comparison and planning screens are still pending.
+The check fills the Swing controls with the example profile, verifies displayed votes, submits two invalid fields, and checks the lower-risk matcher against Assignment 3 fixture J. The lifestyle planning screen is still pending.
+
+After a successful prediction, open **Compare Profiles**. It shows up to three training profiles with strictly lower recorded risk, ordered by similarity across the 14 matching fields. The user's risk is predicted and the reference risks and recommendations come from the original records. Editing the form clears the comparison until a new prediction is submitted.
