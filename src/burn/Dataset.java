@@ -3,8 +3,11 @@ package burn;
 import java.util.HashSet;
 import java.util.List;
 
-public record Dataset(List<DataRow> rows) {
+public record Dataset(List<DataRow> rows, FeatureSchema schema) {
+    public Dataset(List<DataRow> rows) { this(rows, new FeatureSchema()); }
+
     public Dataset {
+        java.util.Objects.requireNonNull(schema);
         rows = List.copyOf(rows);
         var ids = new HashSet<Integer>();
         for (DataRow row : rows) {

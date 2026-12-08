@@ -28,6 +28,6 @@ public final class DataPartitioner {
         if (train.isEmpty() || test.isEmpty()) {
             throw new IllegalArgumentException("Training and test partitions must both contain rows.");
         }
-        return new DatasetSplit(new Dataset(train), new Dataset(test));
+        return new DatasetSplit(new Dataset(train, dataset.schema()), new Dataset(test, dataset.schema()));
     }
 }

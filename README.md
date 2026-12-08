@@ -1,15 +1,17 @@
 # Burn
 
-First Java component for the Burn course project. DataPartitioner groups original records by burnout risk, shuffles each group with a seeded generator, and holds out the rounded test fraction per group. The project uses 20% and seed 42.
+Burn is a Java course project using a synthetic burnout dataset. The current implementation reads and validates the 40-column CSV, preserves original values and splits accepted records by observed risk. It reserves 20% per class (rounded) using seed 42.
 
-## Run the first check
+## Compile and run
 
-From the project root with JDK 17 or newer, run these commands.
+From the project root with JDK 17 or newer:
 
 ```
 mkdir out
 javac -d out src/burn/*.java test/burn/*.java
 java -cp out burn.PartitionCheck
+java -cp out burn.LoaderCheck
+java -cp out burn.InspectDataset "path/to/dataset.csv"
 ```
 
-The check uses the IDs and labels from Assignment 3 fixture P. It covers the partition portion of UT-01. CSV parsing and the 40-column feature schema are the next implementation step.
+The two checks exercise Assignment 3 UT-01. The last command reads your own CSV and prints accepted and rejected totals, the first ten errors, and training/test counts per label. Blank predictor values are retained for training-only imputation in the next stage. Each input record occupies one line. The original CSV stays on disk unchanged.
