@@ -76,3 +76,14 @@ The check fills the Swing controls with the example profile, verifies displayed 
 After a successful prediction, open **Compare Profiles**. It shows up to three training profiles with strictly lower recorded risk, ordered by similarity across the 14 matching fields. The user's risk is predicted and the reference risks and recommendations come from the original records. Editing the form clears the comparison until a new prediction is submitted.
 
 After prediction, open **Lifestyle Plan**. Lock any of the eight editable factors or adjust their limits, then select **Find plan**. Burn tests rounded training quartiles, completing each change count before trying the next (up to three). Among plans with the fewest changes, it prefers the smallest total range-normalized adjustment, then the lowest weighted model vote, then field and target order. Editing the prediction or limits clears stale results.
+
+## Measure desktop response time (AT-02)
+
+On the designated Windows PC, place the approved model beside this README and run
+`.\check-timing.cmd` in PowerShell. Select the original 40-column CSV when prompted,
+or pass its quoted path. Leave the Swing window visible until the runner finishes.
+It checks 30 predictions, 30 freshly computed comparisons and 30 complete plan searches.
+The text report beside the launcher records the selected held-out IDs, inputs, constraints,
+times, statuses and slowest runs. Each prediction must take at most 3 seconds and each
+comparison or plan at most 10 seconds. Model loading and typing are outside the timers.
+For a rehearsal using only the included High-risk profile, run `.\check-timing.cmd --example`.

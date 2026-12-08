@@ -29,6 +29,9 @@ final class LifestylePanel extends JPanel {
         for (String field : schema.getEditableFeatures()) {
             var row = new Controls(new JCheckBox(), new JLabel(), new JTextField(6), new JTextField(6));
             rows.put(field,row);
+            row.lock.setName(field + " lock");
+            row.min.setName(field + " minimum");
+            row.max.setName(field + " maximum");
             grid.add(new JLabel(field.replace('_',' ')));
             grid.add(row.current); grid.add(row.lock); grid.add(row.min); grid.add(row.max);
             row.lock.addActionListener(e -> constraintsChanged());

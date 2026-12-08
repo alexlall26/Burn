@@ -8,7 +8,7 @@ import java.util.concurrent.*;
 import javax.swing.*;
 
 public final class DesktopCheck {
-    private static Component named(Container parent,String name) {
+    static Component named(Container parent,String name) {
         for (Component child : parent.getComponents()) {
             if (name.equals(child.getName())) return child;
             if (child instanceof Container container) {
@@ -23,7 +23,7 @@ public final class DesktopCheck {
         if (!condition) throw new AssertionError(message);
     }
 
-    private static <T> T onScreen(Callable<T> call) throws Exception {
+    static <T> T onScreen(Callable<T> call) throws Exception {
         var task = new FutureTask<>(call);
         SwingUtilities.invokeAndWait(task);
         return task.get();
