@@ -35,7 +35,7 @@ public final class DesktopCheck {
         try (var reader = Files.newBufferedReader(Path.of("examples/profile.properties"))) { properties.load(reader); }
         var tabs = onScreen(() -> BurnApp.createTabs(model));
         var panel = onScreen(() -> {
-            require(!tabs.isEnabledAt(1),"comparison disabled at startup");
+            require(!tabs.isEnabledAt(1) && !tabs.isEnabledAt(2),"dependent tabs disabled at startup");
             var view = (PredictionPanel)tabs.getComponentAt(0);
             for (String field : properties.stringPropertyNames()) {
                 Component input = named(view,field);
@@ -50,6 +50,20 @@ public final class DesktopCheck {
         onScreen(() -> { tabs.setSelectedIndex(1); return null; });
         var table = onScreen(() -> (JTable)named(tabs,"Comparison table"));
         waitForColumns(table,5);
+        onScreen(() -> {
+            tabs.setSelectedIndex(2);
+            ((JButton)named(tabs,"Find plan")).doClick(0);
+            return null;
+        });
+        var planResult = (JTextArea)onScreen(() -> named(tabs,"Plan result"));
+        long planDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (onScreen(planResult::getText).startsWith("Checking")) {
+            require(System.nanoTime() < planDeadline,"plan completion");
+            Thread.sleep(15);
+        }
+        String planText = onScreen(planResult::getText);
+        System.out.println(planText);
+        require(planText.startsWith("No lower category found") && planText.contains("Alternatives evaluated: 1788"),"full search for example profile");
         var session = onScreen(() -> {
             require(table.getValueAt(0,1).equals("HIGH (predicted)"),"user risk");
             require(table.getValueAt(0,2).toString().endsWith("(recorded)"),"reference risk");
@@ -63,6 +77,7 @@ public final class DesktopCheck {
             ((JTextField)named(panel,"Sleep_Hours")).setText("3.9");
             ((JButton)named(panel,"Predict")).doClick(0);
             require(panel.currentSession().isEmpty(),"invalidated session");
+            require(!tabs.isEnabledAt(2) && planResult.getText().isEmpty(),"old plan cleared");
             require(!tabs.isEnabledAt(1) && table.getColumnCount()==0,"old comparison cleared");
             require(((JLabel)named(panel,"Age error")).getText().equals("Required"),"age error");
             require(!((JLabel)named(panel,"Sleep_Hours error")).getText().isBlank(),"sleep error");

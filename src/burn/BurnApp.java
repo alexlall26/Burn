@@ -9,12 +9,17 @@ public final class BurnApp {
         var tabs = new JTabbedPane();
         var prediction = new PredictionPanel(model);
         var comparison = new ComparisonPanel(new ProfileMatcher(model), model.trainingReferences().schema());
+        var plan = new LifestylePanel(model);
         tabs.addTab("Prediction", prediction);
         tabs.addTab("Compare Profiles", comparison);
+        tabs.addTab("Lifestyle Plan", plan);
+        tabs.setEnabledAt(2, false);
         tabs.setEnabledAt(1, false);
         prediction.addPropertyChangeListener("predictionSession", event -> {
             var session = (PredictionSession)event.getNewValue();
             comparison.setSession(session);
+            plan.setSession(session);
+            tabs.setEnabledAt(2, session != null);
             tabs.setEnabledAt(1, session != null);
             if (session == null) tabs.setSelectedIndex(0);
         });
