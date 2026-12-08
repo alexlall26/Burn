@@ -56,3 +56,19 @@ new SwingModelLoader(modelPath, model -> {
 ```
 
 The worker loads off the event thread. Its callbacks run on the event thread. Use `model.predict(profile)` for the baseline and candidate profiles, `model.trainingReferences()` for lower-risk profile selection, and `model.referenceStatistics()` for matching ranges and lifestyle quartiles. The same instance can serve concurrent read-only requests.
+
+## Launch the Swing prediction screen
+
+Compile as above, then launch from the project root:
+
+```
+java -cp out burn.BurnApp Burn.burn
+```
+
+Enter all 32 fields across the four expandable sections and select **Predict**. Editing any value clears the current prediction. To reproduce the desktop check with the approved model, run:
+
+```
+java -cp out burn.DesktopCheck Burn.burn
+```
+
+The check fills the Swing controls with the example profile, verifies displayed votes, submits two invalid fields, and checks the lower-risk matcher against Assignment 3 fixture J. The comparison and planning screens are still pending.
