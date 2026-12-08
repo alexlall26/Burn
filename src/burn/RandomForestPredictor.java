@@ -2,13 +2,13 @@ package burn;
 
 import java.util.*;
 
-record RandomForestPredictor(List<DecisionTree> trees) {
-    RandomForestPredictor {
+public record RandomForestPredictor(List<DecisionTree> trees) {
+    public RandomForestPredictor {
         trees = List.copyOf(trees);
         if (trees.isEmpty()) throw new IllegalArgumentException("No trees");
     }
 
-    record Prediction(BurnoutLabel label, Map<BurnoutLabel,Double> voteFractions) {}
+    public record Prediction(BurnoutLabel label, Map<BurnoutLabel,Double> voteFractions) {}
 
     static int winner(int[] counts) {
         int best = 0;

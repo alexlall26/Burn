@@ -25,7 +25,7 @@ java -cp out burn.PredictionCheck
 java -Xmx1g -cp out burn.PredictProfile "path/to/dataset.csv" examples/profile.properties
 ```
 
-Edit a copy of the sample properties file to supply all 32 predictors. The command fits medians and categorical modes on training records, encodes 101 columns, and trains 100 bootstrapped Java decision trees with seed 42. Each split considers 10 randomly selected columns. The program evaluates the held-out rows and only predicts the supplied profile after reaching 80% accuracy. Each invocation trains in memory.
+Edit a copy of the sample properties file to supply all 32 predictors. The command fits medians and categorical modes on training records, encodes 101 columns, and trains 100 bootstrapped Java decision trees with seed 42. Each split considers 10 randomly selected columns. The program evaluates the held-out rows and only predicts the supplied profile after reaching 80% accuracy. The dataset-based command trains in memory. The saved-model command below skips training.
 
 On the original 50,000-row dataset, the forest classified 8,084 of 10,000 held-out rows correctly (80.84%). Always selecting Low would classify 5,074 correctly (50.74%). Rows below are observed labels and columns are predicted labels.
 
@@ -36,3 +36,23 @@ On the original 50,000-row dataset, the forest classified 8,084 of 10,000 held-o
 | High | 0 | 523 | 1,447 |
 
 Vote fractions describe agreement among trees. This educational model is evaluated on synthetic data.
+
+## Train once and reuse a saved model
+
+```
+java -Xmx1g -cp out burn.PredictProfile --save "path/to/dataset.csv" Burn.burn
+java -Xmx1g -cp out burn.PredictProfile --load Burn.burn examples/profile.properties
+java -cp out burn.ModelPersistenceCheck
+```
+
+Saving requires held-out accuracy of at least 80%. A completed temporary file atomically replaces the destination. Loading checks the file format, schema and checksum. The bundle contains the fitted encoder, forest, model version, evaluation counts and original training references. Numeric ranges and quartiles are calculated once from those references when the bundle opens.
+
+At Swing startup, execute one worker and pass the returned model to each controller:
+
+```java
+new SwingModelLoader(modelPath, model -> {
+    // Construct the application's controllers with this same ModelBundle.
+}, error -> JOptionPane.showMessageDialog(frame, error.getMessage())).execute();
+```
+
+The worker loads off the event thread. Its callbacks run on the event thread. Use `model.predict(profile)` for the baseline and candidate profiles, `model.trainingReferences()` for lower-risk profile selection, and `model.referenceStatistics()` for matching ranges and lifestyle quartiles. The same instance can serve concurrent read-only requests.

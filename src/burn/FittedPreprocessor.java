@@ -18,6 +18,8 @@ public final class FittedPreprocessor {
         columns = List.copyOf(names);
     }
 
+    Map<String,Object> replacements() { return defaults; }
+
     public List<String> columns() { return columns; }
 
     public EncodedDataset encodeDataset(Dataset data) {
