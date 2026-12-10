@@ -22,7 +22,7 @@ public final class ResponseTimeCheck {
     private final JTabbedPane tabs;
     private final JFrame frame;
     private final PredictionPanel prediction;
-    private final JTable comparison;
+    private final JPanel comparison;
     private final JTextArea plan;
     private final JButton predict, find;
 
@@ -31,7 +31,7 @@ public final class ResponseTimeCheck {
         schema = model.trainingReferences().schema();
         tabs = BurnApp.createTabs(model);
         prediction = (PredictionPanel)tabs.getComponentAt(0);
-        comparison = (JTable)named(tabs,"Comparison table");
+        comparison = (JPanel)named(tabs,"Profile cards");
         plan = (JTextArea)named(tabs,"Plan result");
         predict = (JButton)named(prediction,"Predict");
         find = (JButton)named(tabs,"Find plan");
@@ -120,11 +120,7 @@ public final class ResponseTimeCheck {
 
     private void fill(Profile profile) {
         tabs.setSelectedIndex(0);
-        profile.input.forEach((field,value) -> {
-            var editor = named(prediction,field);
-            if (editor instanceof JTextField text) text.setText(value.toString());
-            else ((JComboBox<?>)editor).setSelectedItem(value);
-        });
+        profile.input.forEach((field,value) -> DesktopCheck.enter(prediction,schema,field,value));
     }
 
     // Each poll runs after preceding Swing completion callbacks on the event thread.
@@ -148,7 +144,7 @@ public final class ResponseTimeCheck {
     private long predict(Profile p) throws Exception {
         return measure(() -> predict.doClick(0),() -> prediction.currentSession().isPresent()
                 && prediction.currentSession().get().result().label()==p.expected
-                && ((JLabel)named(prediction,"Result")).getText().equalsIgnoreCase(p.expected.name()));
+                && ((JLabel)named(prediction,"Result")).getText().equalsIgnoreCase(p.expected.name()+" burnout risk"));
     }
 
     private Measurement run(Work work,boolean rehearsal) throws Exception {
@@ -157,8 +153,8 @@ public final class ResponseTimeCheck {
         String status = work.profile.expected.name();
         boolean valid = true;
         if (work.operation.equals("Comparison")) {
-            elapsed = measure(() -> tabs.setSelectedIndex(1),() -> comparison.getColumnCount()>=3 && comparison.getRowCount()>0);
-            status = "matches=" + onScreen(() -> comparison.getColumnCount()-2);
+            elapsed = measure(() -> tabs.setSelectedIndex(1),() -> comparison.getComponentCount()>0);
+            status = "matches=" + onScreen(() -> comparison.getComponentCount());
         } else if (work.operation.equals("Planning")) {
             onScreen(() -> {
                 tabs.setSelectedIndex(2);

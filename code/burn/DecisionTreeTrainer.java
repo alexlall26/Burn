@@ -36,7 +36,7 @@ final class DecisionTreeTrainer {
 
         int[] pool = new int[ranks.length];
         Arrays.setAll(pool, i -> i);
-        int k = (int)Math.sqrt(pool.length);
+        int k = featuresPerSplit(pool.length);
         for (int i = 0; i < k; i++) {
             int j = i + random.nextInt(pool.length - i);
             int temp = pool[j];
@@ -68,7 +68,9 @@ final class DecisionTreeTrainer {
         return (double)counts[0]*counts[0] + (double)counts[1]*counts[1] + (double)counts[2]*counts[2];
     }
 
-    private Split findBestSplit(int[] rows, int[] counts, int[] features) {
+    static int featuresPerSplit(int width) { return Math.max(1, (int)Math.sqrt(width)); }
+
+    Split findBestSplit(int[] rows, int[] counts, int[] features) {
         double impurity = calculateGiniImpurity(counts);
         int[] ordered = new int[rows.length];
         Split best = null;
@@ -87,7 +89,8 @@ final class DecisionTreeTrainer {
                 if (upper == lower) continue;
                 double gain = impurity - 1 + (squares(left)/i + squares(right)/(rows.length-i))/rows.length;
                 // Numerical ties keep the first ascending feature and midpoint.
-                if (gain > (best == null ? 0 : best.gain()) + 1e-15) {
+                if (gain > 1e-15 && (best == null || gain > best.gain() + 1e-15 ||
+                        (Math.abs(gain - best.gain()) <= 1e-15 && feature < best.feature()))) {
                     double threshold = (levels[feature][lower] + levels[feature][upper]) / 2;
                     best = new Split(feature, threshold, gain);
                 }

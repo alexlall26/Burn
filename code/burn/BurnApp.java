@@ -14,6 +14,14 @@ public final class BurnApp {
         tabs.addTab("Prediction", prediction);
         tabs.addTab("Compare Profiles", comparison);
         tabs.addTab("Lifestyle Plan", plan);
+        Runnable updateLabels = () -> {
+            for (int i=0;i<tabs.getTabCount();i++) {
+                var label = (JLabel)tabs.getTabComponentAt(i);
+                label.setForeground(i == tabs.getSelectedIndex() ? Color.WHITE : Color.BLACK);
+            }
+        };
+        for (int i=0;i<tabs.getTabCount();i++) tabs.setTabComponentAt(i,new JLabel(tabs.getTitleAt(i)));
+        updateLabels.run();
         tabs.setEnabledAt(2, false);
         tabs.setEnabledAt(1, false);
         prediction.addPropertyChangeListener("predictionSession", event -> {
@@ -25,6 +33,7 @@ public final class BurnApp {
             if (session == null) tabs.setSelectedIndex(0);
         });
         tabs.addChangeListener(event -> {
+            updateLabels.run();
             if (tabs.getSelectedComponent() == comparison) comparison.showMatches();
         });
         return tabs;

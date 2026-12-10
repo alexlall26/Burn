@@ -27,20 +27,14 @@ public final class PredictProfile {
         var split = new DataPartitioner().splitDataset(data, 0.20, 42);
         var encoder = new FeaturePreprocessor().fitPreprocessor(split.train(), schema);
         var forest = new ForestTrainer().train(encoder.encodeDataset(split.train()), 100, 42);
-        var test = encoder.encodeDataset(split.test());
-        int[][] confusion = new int[3][3];
-        int correct = 0;
-        for (int i = 0; i < test.values().length; i++) {
-            var actual = test.labels()[i];
-            var predicted = forest.predictBurnout(test.values()[i]).label();
-            confusion[actual.ordinal()][predicted.ordinal()]++;
-            if (predicted == actual) correct++;
-        }
-        double accuracy = correct / (double)test.labels().length;
-        System.out.printf("Held-out accuracy: %d/%d (%.2f%%)%n", correct, test.labels().length, accuracy * 100);
-        for (var row : confusion) System.out.println(Arrays.toString(row));
-        if (accuracy < 0.80) throw new IllegalStateException("ACCURACY_NOT_MET");
-        return new ModelBundle(UUID.randomUUID(), encoder, forest, split.train(), correct, test.labels().length);
+        var evaluation = ModelEvaluator.evaluateModel(forest, encoder.encodeDataset(split.test()));
+        System.out.printf("Held-out accuracy: %d/%d (%.2f%%)%n", evaluation.correct(),
+                evaluation.total(), evaluation.accuracy() * 100);
+        for (var row : evaluation.confusion()) System.out.println(Arrays.toString(row));
+        System.out.println("Precision: " + evaluation.precision());
+        System.out.println("Recall: " + evaluation.recall());
+        if (evaluation.accuracy() < 0.80) throw new IllegalStateException("ACCURACY_NOT_MET");
+        return new ModelBundle(UUID.randomUUID(), encoder, forest, split.train(), evaluation.correct(), evaluation.total());
     }
 
     private static void predict(ModelBundle model, Path file) throws Exception {

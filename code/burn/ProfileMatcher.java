@@ -33,7 +33,7 @@ public final class ProfileMatcher {
         int excluded = 0;
         for (var row : references.rows()) {
             if (row.observedLabel().ordinal() >= baseline.ordinal()) continue;
-            double distance = distance(session.input(), row, fields);
+            double distance = distance(session.input(), row, fields, null);
             if (Double.isNaN(distance)) { excluded++; continue; }
             best.add(new Match(row,distance));
             if (best.size() > limit) best.remove();
@@ -46,18 +46,21 @@ public final class ProfileMatcher {
                 ordered, excluded, Map.copyOf(counts));
     }
 
-    private double distance(Map<String,Object> input, DataRow row, List<String> fields) {
+    double distance(Map<String,Object> input, DataRow row, List<String> fields, Map<String,Double> contributions) {
         double sum = 0;
         int count = 0;
         for (String field : fields) {
             Object value = row.rawValues().get(field);
             if (value == null) return Double.NaN;
             Object user = input.get(field);
+            double contribution;
             if (value instanceof Number number) {
                 double range = stats.get(field).range();
                 if (range == 0) continue;
-                sum += Math.min(1, Math.abs(((Number)user).doubleValue()-number.doubleValue()) / range);
-            } else if (!value.equals(user)) sum++;
+                contribution = Math.min(1, Math.abs(((Number)user).doubleValue()-number.doubleValue()) / range);
+            } else contribution = value.equals(user) ? 0 : 1;
+            sum += contribution;
+            if (contributions != null) contributions.put(field,contribution);
             count++;
         }
         return sum / count;

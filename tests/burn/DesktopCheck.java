@@ -19,6 +19,18 @@ public final class DesktopCheck {
         return null;
     }
 
+    static void enter(Container panel, FeatureSchema schema, String field, Object raw) {
+        var editor = named(panel,field);
+        if (editor instanceof JSlider slider) {
+            double value = Double.parseDouble(raw.toString());
+            int step = schema.getDefinition(field).type()==FeatureSchema.Type.DECIMAL ? 10 : 1;
+            slider.setValue((int)Math.round(value*step));
+        } else if (editor instanceof JToggleButton toggle) {
+            if (toggle.isSelected()!=raw.toString().equals("Yes")) toggle.doClick(0);
+        } else if (editor instanceof JTextField text) text.setText(raw.toString());
+        else ((JComboBox<?>)editor).setSelectedItem(raw);
+    }
+
     private static void require(boolean condition,String message) {
         if (!condition) throw new AssertionError(message);
     }
@@ -38,9 +50,7 @@ public final class DesktopCheck {
             require(!tabs.isEnabledAt(1) && !tabs.isEnabledAt(2),"dependent tabs disabled at startup");
             var view = (PredictionPanel)tabs.getComponentAt(0);
             for (String field : properties.stringPropertyNames()) {
-                Component input = named(view,field);
-                if (input instanceof JTextField text) text.setText(properties.getProperty(field));
-                else ((JComboBox<?>)input).setSelectedItem(properties.getProperty(field));
+                enter(view,model.trainingReferences().schema(),field,properties.getProperty(field));
             }
             ((JButton)named(view,"Predict")).doClick(0);
             return view;
@@ -48,8 +58,8 @@ public final class DesktopCheck {
         long deadline = System.nanoTime()+TimeUnit.SECONDS.toNanos(10);
         while (onScreen(() -> panel.currentSession().isEmpty()) && System.nanoTime()<deadline) Thread.sleep(15);
         onScreen(() -> { tabs.setSelectedIndex(1); return null; });
-        var table = onScreen(() -> (JTable)named(tabs,"Comparison table"));
-        waitForColumns(table,5);
+        var cards = onScreen(() -> (JPanel)named(tabs,"Profile cards"));
+        waitForCards(cards,3);
         onScreen(() -> {
             tabs.setSelectedIndex(2);
             ((JButton)named(tabs,"Find plan")).doClick(0);
@@ -65,22 +75,20 @@ public final class DesktopCheck {
         System.out.println(planText);
         require(planText.startsWith("No lower category found") && planText.contains("Alternatives evaluated: 1788"),"full search for example profile");
         var session = onScreen(() -> {
-            require(table.getValueAt(0,1).equals("HIGH (predicted)"),"user risk");
-            require(table.getValueAt(0,2).toString().endsWith("(recorded)"),"reference risk");
             tabs.setSelectedIndex(0);
-            require(((JLabel)named(panel,"Result")).getText().equals("High"),"displayed risk");
+            require(((JLabel)named(panel,"Result")).getText().equals("High burnout risk"),"displayed risk");
             for (var entry : Map.of("LOW","0%","MODERATE","6%","HIGH","94%").entrySet())
                 require(((JProgressBar)named(panel,entry.getKey())).getString().equals(entry.getValue()),"displayed votes");
             var saved = panel.currentSession().orElseThrow();
             ((JButton)named(panel,"Predict")).doClick(0);
-            ((JTextField)named(panel,"Age")).setText("");
-            ((JTextField)named(panel,"Sleep_Hours")).setText("3.9");
+            ((JComboBox<?>)named(panel,"Gender")).setSelectedIndex(-1);
+            ((JComboBox<?>)named(panel,"Remote_Work")).setSelectedIndex(-1);
             ((JButton)named(panel,"Predict")).doClick(0);
             require(panel.currentSession().isEmpty(),"invalidated session");
             require(!tabs.isEnabledAt(2) && planResult.getText().isEmpty(),"old plan cleared");
-            require(!tabs.isEnabledAt(1) && table.getColumnCount()==0,"old comparison cleared");
-            require(((JLabel)named(panel,"Age error")).getText().equals("Required"),"age error");
-            require(!((JLabel)named(panel,"Sleep_Hours error")).getText().isBlank(),"sleep error");
+            require(!tabs.isEnabledAt(1) && cards.getComponentCount()==0,"old comparison cleared");
+            require(((JLabel)named(panel,"Gender error")).getText().equals("Required"),"age error");
+            require(!((JLabel)named(panel,"Remote_Work error")).getText().isBlank(),"sleep error");
             return saved;
         });
         require(new ProfileMatcher(model).findBetterProfiles(session,3).matches().size()==3,"production comparison");
@@ -89,10 +97,10 @@ public final class DesktopCheck {
         System.out.println("PASS: 32 Swing inputs, High (0/6/94), simultaneous errors, baseline invalidation, production matches and fixture J.");
     }
 
-    private static void waitForColumns(JTable table,int count) throws Exception {
+    private static void waitForCards(JPanel cards,int count) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (onScreen(table::getColumnCount) != count) {
-            require(System.nanoTime() < deadline,"comparison table column count");
+        while (onScreen(cards::getComponentCount) != count) {
+            require(System.nanoTime() < deadline,"profile card count");
             Thread.sleep(15);
         }
     }
@@ -127,12 +135,12 @@ public final class DesktopCheck {
                 var panel = new ComparisonPanel(new ProfileMatcher(model.modelVersion(),new Dataset(selected,schema),stats),schema);
                 panel.setSession(high);
                 panel.showMatches();
-                return (JTable)named(panel,"Comparison table");
+                return (JPanel)named(panel,"Profile cards");
             });
-            waitForColumns(view,count+2);
+            waitForCards(view,count);
             onScreen(() -> {
-                require("Profile 8".equals(view.getColumnName(2)) && "Profile 12".equals(view.getColumnName(3)),"displayed order");
-                if (count==3) require("Profile 25".equals(view.getColumnName(4)),"third match");
+                require("Profile 8".equals(view.getComponent(0).getName()) && "Profile 12".equals(view.getComponent(1).getName()),"displayed order");
+                if (count==3) require("Profile 25".equals(view.getComponent(2).getName()),"third match");
                 return null;
             });
         }

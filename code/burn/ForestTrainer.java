@@ -10,10 +10,13 @@ final class ForestTrainer {
     }
 
     RandomForestPredictor train(EncodedDataset data, int treeCount, long seed) {
+        return train(data, treeCount, new Random(seed));
+    }
+
+    RandomForestPredictor train(EncodedDataset data, int treeCount, Random random) {
         if (data.labels().length == 0 || treeCount <= 0) throw new IllegalArgumentException("Training needs rows and trees");
         var trainer = new DecisionTreeTrainer(data);
         var trees = new ArrayList<DecisionTree>();
-        var random = new Random(seed);
         for (int i = 0; i < treeCount; i++) {
             int n = data.labels().length;
             trees.add(trainer.buildTree(generateBootstrapSample(n, n, random), random));

@@ -14,7 +14,7 @@ public final class SupersededPredictionCheck {
         if (!condition) throw new AssertionError(message);
     }
 
-    private static ModelBundle fixture(FeatureSchema schema, Map<String,Object> base) throws Exception {
+    static ModelBundle fixture(FeatureSchema schema, Map<String,Object> base) throws Exception {
         var rows = new ArrayList<DataRow>();
         String[] remote = {"Yes","No","No","Hybrid"};
         var labels = List.of(BurnoutLabel.HIGH,BurnoutLabel.MODERATE,BurnoutLabel.LOW,BurnoutLabel.LOW,BurnoutLabel.HIGH);
@@ -54,7 +54,7 @@ public final class SupersededPredictionCheck {
     }
 
     private static void submit(PredictionPanel panel, double sleep, String work) {
-        ((JTextField)named(panel,"Sleep_Hours")).setText(Double.toString(sleep));
+        ((JSlider)named(panel,"Sleep_Hours")).setValue((int)Math.round(10*sleep));
         ((JComboBox<?>)named(panel,"Remote_Work")).setSelectedItem(work);
         ((JButton)named(panel,"Predict")).doClick(0);
     }
@@ -89,9 +89,7 @@ public final class SupersededPredictionCheck {
                 if (e.getNewValue()!=null) published.add((PredictionSession)e.getNewValue());
             });
             for (String f : schema.getPredictionFeatures()) {
-                var editor = named(view,f);
-                if (editor instanceof JTextField text) text.setText(base.get(f).toString());
-                else ((JComboBox<?>)editor).setSelectedItem(base.get(f));
+                DesktopCheck.enter(view,schema,f,base.get(f));
             }
             submit(view,5.0,"Yes");
             submit(view,8.0,"Hybrid");
@@ -123,7 +121,7 @@ public final class SupersededPredictionCheck {
         expected.put("Sleep_Hours",8.0);
         expected.put("Remote_Work","Hybrid");
         require(session.input().equals(expected) && session.modelVersion().equals(model.modelVersion()),"full B snapshot");
-        require(session.result().label()==BurnoutLabel.LOW && ((JLabel)named(panel,"Result")).getText().equals("Low"),"displayed B label");
+        require(session.result().label()==BurnoutLabel.LOW && ((JLabel)named(panel,"Result")).getText().equals("Low burnout risk"),"displayed B label");
         for (var vote : Map.of("LOW","60%","MODERATE","0%","HIGH","40%").entrySet())
             require(((JProgressBar)named(panel,vote.getKey())).getString().equals(vote.getValue()),"displayed B votes");
     }

@@ -2,13 +2,18 @@
 
 Burn is a Java course project using a synthetic burnout dataset. The current implementation reads and validates the 40-column CSV, preserves original values and splits accepted records by observed risk. It reserves 20% per class (rounded) using seed 42.
 
+The Java classifier is in `code/burn/`. Unit, component, and Swing system checks are in `tests/burn/`. The full suite uses the original CSV and an approved model. See the A3 test commands below.
+
 ## Compile and run
 
 From the project root with JDK 17 or newer:
 
 ```
 mkdir out
-javac -d out src/burn/*.java test/burn/*.java
+javac -d out code/burn/*.java tests/burn/*.java
+# Copy the four mascot PNGs after compiling (Windows Command Prompt)
+copy code\burn\*.png out\burn\
+# On macOS or Linux, use: cp code/burn/*.png out/burn/
 java -cp out burn.PartitionCheck
 java -cp out burn.LoaderCheck
 java -cp out burn.InspectDataset "path/to/dataset.csv"
@@ -87,3 +92,16 @@ The text report beside the launcher records the selected held-out IDs, inputs, c
 times, statuses and slowest runs. Each prediction must take at most 3 seconds and each
 comparison or plan at most 10 seconds. Model loading and typing are outside the timers.
 For a rehearsal using only the included High-risk profile, run `.\check-timing.cmd --example`.
+
+## Run the Assignment 3 computational and Swing checks
+
+With a Java 21 JDK and Python 3, run from the extracted source folder:
+
+```
+python run-a3-checks.py "path/to/mental_health_burnout_prediction_dataset.csv" "path/to/Burn/app/Burn.burn"
+```
+
+The runner compiles the sources in a temporary directory, loads the supplied model,
+and exercises the Swing panels in headless mode. It also retrains from the original
+CSV and tests publication to a temporary copy. The intentionally weak training fixture
+should score 1/3 and its publication should be rejected. The runner stops at the first error.

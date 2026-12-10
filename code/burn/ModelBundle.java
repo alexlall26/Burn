@@ -47,6 +47,12 @@ public final class ModelBundle {
     public UUID modelVersion() { return modelVersion; }
     public Dataset trainingReferences() { return references; }
     public Map<String, NumericSummary> referenceStatistics() { return statistics; }
+    PredictionSession predictSession(Map<String,?> input, UUID expectedVersion) {
+        if (!modelVersion.equals(expectedVersion)) throw new IllegalArgumentException("MODEL_INCOMPATIBLE");
+        var snapshot = PredictionInput.parse(references.schema(), input);
+        return new PredictionSession(snapshot, modelVersion, predict(snapshot));
+    }
+
     public RandomForestPredictor.Prediction predict(Map<String,?> profile) {
         return forest.predictBurnout(encoder.encodeUserInput(profile));
     }

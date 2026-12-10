@@ -1,0 +1,133 @@
+Burn Assignment 3 execution record
+Build: Burn-Windows-A3. Tests executed using Java on Linux, with headless Swing.
+Scope: 15 unit, 4 component, 12 system cases from the A3 plan.
+Result: 31 of 31 passed against the revised ST-03 and the other 30 existing cases. Acceptance tests are separate.
+
+ID       Result   Observed evidence
+UT-01    Pass     Seven malformed/boundary rows and missing header; 12/3 stratified partition, disjoint and repeatable.
+UT-02    Pass     Training-only sleep median 7; remote-work mode No; odd, tied and all-missing cases checked.
+UT-03    Pass     All six planned projected rows match. The encoded width is 101; raw missing values and profile parity verified.
+UT-04    Pass     Seed 42 sample [0,3,3,4,0] repeated; singleton cases and five feature-count settings matched.
+UT-05    Pass     Six impurity fixtures matched within 1e-9.
+UT-06    Pass     Numerical, binary and multicategory winners, absent splits, threshold tie and reversed feature order matched.
+UT-07    Pass     Root 5.5 and right split 7.5; exact leaf structure, boundary predictions and stopping conditions matched.
+UT-08    Pass     Seven manually constructed tree paths matched their expected labels.
+UT-09    Pass     Nine vote patterns matched the label, three fractions and unit sum.
+UT-10    Pass     Fixture H: 5/8; confusion [[2,1,0],[1,1,1],[0,0,2]]. Precision and recall matched. All four variants passed.
+UT-11    Pass     Raw training quartiles, range, unsorted, odd, constant, singleton and all-missing cases checked.
+UT-12    Pass     All 13 included field contributions matched; zero-range work-life balance omitted. Baseline 5.5/13; age cap checked.
+UT-13    Pass     Top IDs 8,12,25; one exclusion and two mindfulness recommendations. Short, empty, ineligible and version cases checked.
+UT-14    Pass     Actual generated profiles matched independent sets, including types, fixed and locked fields, limits, rounding and baseline.
+                  Maximum grid had 24, 252 and 1,512 distinct profiles at levels 1, 2 and 3.
+UT-15    Pass     Minimal-change ranking, field/target and vote ties, cancellation after 7 and prediction failure on candidate 8 checked.
+CT-01    Pass     Instrumented actual bootstrap draws for three trees, compared roots to sample oracles, repeated seed and tested singleton.
+CT-02    Pass     Saved and reloaded 100-tree controlled model. All three vote patterns matched; version, invalid-field map and corruption checked.
+CT-03    Pass     Real High prediction from controlled forest fed fixture J. Checked ranked raw rows, distances, counts, version and snapshots.
+CT-04    Pass     Controlled forest with 100 rule trees: 14 evaluations, High to Moderate, activity 2 to 4 and screen 10 to 8. Cancel discarded partial result.
+ST-01    Pass     Fresh 100-tree production training and publication; 8,084/10,000 independently recounted using saved forest. Failed writes preserved prior bytes.
+                  Controlled 7,999/10,000 failed, 8,000 and 8,001 passed. Single-row partition and weak real training failures checked.
+ST-02    Pass     Moderate with votes 0/60/40; valid session and both follow-up tabs enabled.
+ST-03    Pass     Revised two-part criteria. The original direct-entry script remains inapplicable to the sliders.
+                  UI: attempt age 17 and sleep 3.9. Predict must accept the clamped values 18 and 4.0 and enable both tabs.
+                  Handler: remove age and submit sleep 3.9. Both field errors must appear; session, result and votes must clear;
+                  Compare Profiles and Lifestyle Plan must be disabled. Both parts passed against the packaged application JAR.
+ST-04    Pass     Delayed A (High) finished after B (Low); only B's snapshot, votes and label remained displayed.
+ST-05    Pass     IDs 8,12,25 displayed in order. Expanded cards matched the original predictor values, baseline and recorded risks, distances and recommendation count.
+ST-06    Pass     Only two eligible records produced exactly two cards in order.
+ST-07    Pass     No eligible profiles, one incomplete lower-risk exclusion, zero cards.
+ST-08    Pass     Low baseline displayed no-lower-category text and no cards.
+ST-09    Pass     Swing displayed High to Moderate, both changes, locks, 0.36667 distance, 0/100/0 votes, 14 evaluations and explanation.
+ST-10    Pass     Always-High 100-tree fixture displayed no lower category found after all 21 candidates.
+ST-11    Pass     All locked and reversed sleep bounds produced distinct messages and zero evaluations.
+ST-12    Pass     Cancel clicked in Swing with worker held after seventh prediction; cancellation message, baseline retained and no optimum shown.
+
+The 1/3 result in the console output belongs to the weak-model rejection test.
+The release includes the prior approved model; retrained and controlled bundles were used only as test files.
+These are program checks. Five-user usability acceptance has not been established.
+
+
+App JAR SHA-256: 41a261d8f23e7a7dbea9c643a23340dd892c3e36ed81afbd9382103b2fc7318a
+Original CSV SHA-256: b19f9cc2776759632e1b51cbd32418f18d10589d55d02e914a60c32d0d9cce98
+
+Clean build and test run
+
+Running LoaderCheck
+PASS: fixture P, seven boundary rows, missing header, role counts and typed values.
+
+Running PartitionCheck
+PASS: 12 train, 3 test; label counts, coverage, disjointness, repeatability and one-row rejection.
+
+Running PredictionCheck
+PASS: preprocessing, one-hot encoding, profile validation, bootstrap, Gini, recursive splits and voting.
+
+Running ModelPersistenceCheck
+PASS: Swing callback, model version, references, quartiles, missing-value encoding, votes and corrupt file rejection.
+
+Running TreeOracleCheck
+UT-05 6/6, UT-08 7/7, UT-09 9/9
+
+Running ComputationalCases
+PASS UT-03 UT-04 UT-06 UT-07 UT-10 UT-11
+
+Running ComparisonWorkflowCheck
+PASS UT-12 distance behavior, UT-13 CT-03 ST-05
+
+Running PlanSearchCheck
+PASS: lifestyle fixtures K/L, ranking, exhaustive search, cancellation and invalid bounds.
+
+Running PlanningWorkflowCheck
+PASS CT-04; ST-09 ST-10 ST-11 ST-12
+
+Running PlanBoundariesCheck
+PASS UT-14 candidate set (including 1788), UT-15 ranking and failure variations
+
+Running TrainingWorkflowCheck
+PASS CT-01 CT-02; ST-03 exact invalid values verified at Swing submission boundary
+
+Running SupersededPredictionCheck
+PASS ST-04: B rendered Low (60/0/40); A finished High (0/0/100) afterward. Only B was published on the EDT; its complete input, votes and visible label were preserved.
+
+Running ScreenCases
+Sleep=8.0 Remote_Work=No -> Moderate burnout risk; Low/Moderate/High [0%, 60%, 40%]; comparison and planning enabled.
+Sleep=8.0 Remote_Work=Hybrid -> Low burnout risk; Low/Moderate/High [60%, 0%, 40%]; comparison and planning enabled.
+Low comparison -> Your prediction is Low. There is no lower risk category. Profile cards: 0.
+
+Running DesktopCheck
+No lower category found within the allowed targets and up to three changes.
+Alternatives evaluated: 1788
+Burn tries up to three changes using values from its training data. A lower category describes the model’s prediction for this example.
+PASS: 32 Swing inputs, High (0/6/94), simultaneous errors, baseline invalidation, production matches and fixture J.
+
+Running EmptyComparisonCheck
+No eligible lower-risk profiles were found. Incomplete lower-risk profiles excluded: 1. Zero displayed cards.
+
+Running PredictProfile
+Held-out accuracy: 8084/10000 (80.84%)
+[4447, 627, 0]
+[491, 2190, 275]
+[0, 523, 1447]
+Precision: {MODERATE=0.655688622754491, HIGH=0.8403019744483159, LOW=0.9005670311867152}
+Recall: {MODERATE=0.7408660351826793, HIGH=0.7345177664974619, LOW=0.8764288529759559}
+
+Running PublicationCheck
+Held-out accuracy: 1/3 (33.33%)
+[1, 0, 0]
+[1, 0, 0]
+[1, 0, 0]
+Precision: {LOW=0.3333333333333333}
+Recall: {MODERATE=0.0, HIGH=0.0, LOW=1.0}
+PASS ST-01: published production model, independent counts, failed writes preserve previous model, 7999/8000/8001 boundaries
+
+All automated check programs exited successfully.
+
+Packaged JAR checks
+No lower category found within the allowed targets and up to three changes.
+Alternatives evaluated: 1788
+Burn tries up to three changes using values from its training data. A lower category describes the model’s prediction for this example.
+PASS: 32 Swing inputs, High (0/6/94), simultaneous errors, baseline invalidation, production matches and fixture J.
+PASS CT-01 CT-02; ST-03 exact invalid values verified at Swing submission boundary
+
+Follow-up execution superseding the earlier ST-03 entry in the console transcript
+ST-03 revised, UI: requests for 17 and 3.9 submitted as age 18 and sleep 4.0; both tabs enabled.
+ST-03 revised, handler: missing age and sleep 3.9 displayed both errors, cleared result and votes, and disabled both tabs.
+PASS CT-01 CT-02 ST-03 (revised two-part criteria)

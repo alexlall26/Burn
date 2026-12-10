@@ -17,16 +17,20 @@ final class LifestylePanel extends JPanel {
     private SwingWorker<PlanSearchService.Result,Void> worker;
 
     LifestylePanel(ModelBundle model) {
+        this(model.trainingReferences().schema(), new PlanSearchService(model));
+    }
+
+    LifestylePanel(FeatureSchema schema, PlanSearchService service) {
         super(new BorderLayout(8,8));
-        service = new PlanSearchService(model);
-        schema = model.trainingReferences().schema();
+        this.service = service;
+        this.schema = schema;
         setBorder(BorderFactory.createEmptyBorder(16,20,16,20));
         var header = new JPanel(new GridLayout(0,1,0,4));
-        header.add(BurnStyle.title("Lifestyle plan"));
+        header.add(BurnStyle.mascot(BurnStyle.title("Lifestyle plan"),"plan"));
         baseline.setForeground(BurnStyle.EMBER);
         baseline.setFont(baseline.getFont().deriveFont(Font.BOLD));
         header.add(baseline);
-        header.add(new JLabel("Lock factors you want to keep. Set the lowest and highest values you would consider."));
+        header.add(new JLabel("Lock any habit you want to keep. For the others, choose a range that includes your current value."));
         var grid = new JPanel(new GridLayout(0,5,8,4));
         for (String label : new String[]{"Factor","Current","Locked","Minimum","Maximum"}) {
             var heading = new JLabel(label);
@@ -143,16 +147,23 @@ final class LifestylePanel extends JPanel {
                     var text = new StringBuilder(result.message());
                     if (result.prediction() != null) {
                         text.append(" — predicted risk: ").append(submitted.result().label()).append(" → ").append(result.prediction().label());
-                        for (var change : result.changes()) text.append("\n").append(change.field().replace('_',' '))
+                        int number = 1;
+                        text.append("\n\nSuggested changes");
+                        for (var change : result.changes()) text.append("\n").append(number++).append(". ").append(change.field().replace('_',' '))
                                 .append(": ").append(change.from()).append(" → ").append(change.to());
-                        text.append(String.format(Locale.ROOT,"\nTotal normalized adjustment: %.5f",result.distance()));
+                        var locked = new StringJoiner(", ");
+                        limits.forEach((field,limit) -> {
+                            if (limit.locked()) locked.add(field.replace('_',' ') + " at " + submitted.input().get(field));
+                        });
+                        if (locked.length()>0) text.append("\nKept as requested: ").append(locked);
+                        text.append(String.format(Locale.ROOT,"\n\nSize of change (relative to training ranges): %.5f",result.distance()));
                         text.append("\nModel votes (Low / Moderate / High): ");
                         var votes = new StringJoiner(" / ");
                         for (var label : BurnoutLabel.values()) votes.add(String.format(Locale.ROOT,"%.0f%%",100*result.prediction().voteFractions().get(label)));
                         text.append(votes);
                     }
                     text.append("\nAlternatives evaluated: ").append(result.evaluated());
-                    text.append("\nSearch uses training quartiles and up to three changes. Results describe this model on synthetic data.");
+                    text.append("\nBurn tries up to three changes using values from its training data. A lower category describes the model’s prediction for this example.");
                     output.setText(text.toString());
                     output.setCaretPosition(0);
                 } catch (ExecutionException ex) { output.setText("Search failed. Try again."); }
