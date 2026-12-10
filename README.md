@@ -95,10 +95,10 @@ For a rehearsal using only the included High-risk profile, run `.\check-timing.c
 
 ## Run the Assignment 3 computational and Swing checks
 
-With a Java 21 JDK and Python 3, run from the extracted source folder:
+From the repository root, use a Java 21 JDK:
 
 ```
-python run-a3-checks.py "path/to/mental_health_burnout_prediction_dataset.csv" "path/to/Burn/app/Burn.burn"
+java tests/RunA3Checks.java "path/to/mental_health_burnout_prediction_dataset.csv" "path/to/Burn/app/Burn.burn"
 ```
 
 The runner compiles the sources in a temporary directory, loads the supplied model,
