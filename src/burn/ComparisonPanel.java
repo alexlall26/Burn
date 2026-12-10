@@ -26,16 +26,32 @@ final class ComparisonPanel extends JPanel {
         this.schema = schema;
         setBorder(BorderFactory.createEmptyBorder(18,20,16,20));
         var header = new JPanel(new GridLayout(0,1,0,6));
-        var title = new JLabel("Compare profiles");
-        title.setFont(title.getFont().deriveFont(Font.BOLD,22f));
+        var title = BurnStyle.title("Compare profiles");
         header.add(title);
         header.add(status);
         add(header,BorderLayout.NORTH);
         table.setName("Comparison table");
-        table.setRowHeight(24);
+        table.setRowHeight(29);
+        table.setShowVerticalLines(false);
+        table.setGridColor(BurnStyle.LINE);
+        table.setSelectionBackground(BurnStyle.TINT);
+        table.setSelectionForeground(BurnStyle.INK);
+        table.getTableHeader().setFont(table.getFont().deriveFont(Font.BOLD));
+        table.setDefaultRenderer(Object.class,new javax.swing.table.DefaultTableCellRenderer() {
+            @Override public Component getTableCellRendererComponent(JTable t,Object value,boolean selected,
+                    boolean focus,int row,int column) {
+                super.getTableCellRendererComponent(t,value,selected,focus,row,column);
+                setBorder(BurnStyle.padding(0,8));
+                if (!selected) setBackground(column==1 ? BurnStyle.TINT : row%2==0 ? Color.WHITE : BurnStyle.CANVAS);
+                setFont(t.getFont().deriveFont(row==0 ? Font.BOLD : Font.PLAIN));
+                setToolTipText(getText());
+                return this;
+            }
+        });
         table.setFillsViewportHeight(true);
         table.getTableHeader().setReorderingAllowed(false);
         add(new JScrollPane(table));
+        BurnStyle.card(recommendations);
         add(recommendations,BorderLayout.SOUTH);
         setSession(null);
     }

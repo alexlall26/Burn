@@ -6,6 +6,7 @@ import javax.swing.*;
 
 public final class BurnApp {
     static JTabbedPane createTabs(ModelBundle model) {
+        BurnStyle.install();
         var tabs = new JTabbedPane();
         var prediction = new PredictionPanel(model);
         var comparison = new ComparisonPanel(new ProfileMatcher(model), model.trainingReferences().schema());
@@ -36,11 +37,16 @@ public final class BurnApp {
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             var status = new JLabel("Loading the Burn model…", SwingConstants.CENTER);
             frame.add(status);
-            frame.setSize(960, 680);
+            var screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            frame.setSize(Math.min(1120,screen.width), Math.min(800,screen.height));
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
             new SwingModelLoader(file, model -> {
-                frame.setContentPane(createTabs(model));
+                var tabs = createTabs(model);
+                var content = new JPanel(new BorderLayout());
+                content.add(BurnStyle.masthead(),BorderLayout.NORTH);
+                content.add(tabs);
+                frame.setContentPane(content);
                 frame.revalidate();
                 frame.repaint();
             }, error -> {

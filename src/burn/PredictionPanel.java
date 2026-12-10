@@ -8,7 +8,6 @@ import javax.swing.*;
 import javax.swing.event.*;
 
 public final class PredictionPanel extends JPanel {
-    private static final Color ACCENT = new Color(160,67,24);
     private final java.util.function.Consumer<SwingWorker<PredictionSession,Void>> schedule;
     private final ModelBundle model;
     private final FeatureSchema schema;
@@ -36,27 +35,35 @@ public final class PredictionPanel extends JPanel {
         var sections = new LinkedHashMap<String,JPanel>();
         for (String name : List.of("Background","Work","Mental well-being","Daily habits")) {
             var toggle = new JToggleButton(name, sections.isEmpty());
+            toggle.setBackground(Color.WHITE);
+            toggle.setFont(toggle.getFont().deriveFont(Font.BOLD,15f));
+            toggle.setBorder(BurnStyle.padding(9,12));
             toggle.setHorizontalAlignment(SwingConstants.LEFT);
             var body = new JPanel(new GridLayout(0,2,12,6));
             body.setVisible(toggle.isSelected());
             toggle.addActionListener(e -> { body.setVisible(toggle.isSelected()); form.revalidate(); });
-            var section = new JPanel(new BorderLayout(0,6));
+            var section = new JPanel(new BorderLayout(0,6)) {
+                @Override public Dimension getMaximumSize() {
+                    return new Dimension(Integer.MAX_VALUE,getPreferredSize().height);
+                }
+            };
+            body.setBorder(BurnStyle.padding(8,12));
             section.add(toggle,BorderLayout.NORTH);
             section.add(body,BorderLayout.CENTER);
             form.add(section);
+            form.add(Box.createVerticalStrut(5));
             groups.put(name,toggle);
             sections.put(name,body);
         }
         for (String field : schema.getPredictionFeatures()) addField(field,sections.get(group(field)));
         var top = new JPanel(new BorderLayout(0,10));
-        top.add(heading("Your profile"),BorderLayout.NORTH);
+        top.add(BurnStyle.title("Your profile"),BorderLayout.NORTH);
         var scroll = new JScrollPane(form);
         scroll.getVerticalScrollBar().setUnitIncrement(20);
         top.add(scroll);
         var submit = new JButton("Predict");
         submit.setName("Predict");
-        submit.setBackground(ACCENT);
-        submit.setForeground(Color.WHITE);
+        BurnStyle.primary(submit);
         submit.addActionListener(e -> submit());
         var footer = new JPanel(new BorderLayout(8,0));
         footer.add(message);
@@ -64,11 +71,14 @@ public final class PredictionPanel extends JPanel {
         top.add(footer,BorderLayout.SOUTH);
         add(top);
         var summary = new JPanel();
+        BurnStyle.card(summary);
+        summary.setPreferredSize(new Dimension(250,1));
         summary.setLayout(new BoxLayout(summary,BoxLayout.Y_AXIS));
-        summary.add(heading("Prediction result"));
+        summary.add(BurnStyle.title("Prediction result"));
         summary.add(Box.createVerticalStrut(12));
         result.setFont(result.getFont().deriveFont(Font.BOLD,20f));
         result.setName("Result");
+        result.setForeground(BurnStyle.EMBER);
         summary.add(result);
         summary.add(Box.createVerticalStrut(18));
         summary.add(new JLabel("Tree votes"));
@@ -79,7 +89,8 @@ public final class PredictionPanel extends JPanel {
             bar.setName(label.name());
             bar.setAlignmentX(LEFT_ALIGNMENT);
             bar.setMaximumSize(new Dimension(220,20));
-            bar.setForeground(ACCENT);
+            bar.setForeground(BurnStyle.EMBER);
+            bar.setBackground(BurnStyle.CANVAS);
             bar.setStringPainted(true);
             bar.setString("—");
             bars.put(label,bar);
@@ -97,12 +108,6 @@ public final class PredictionPanel extends JPanel {
                  "Chronic_Stress","Support_System","Life_Satisfaction" -> "Mental well-being";
             default -> "Daily habits";
         };
-    }
-
-    private static JLabel heading(String title) {
-        JLabel label = new JLabel(title);
-        label.setFont(label.getFont().deriveFont(Font.BOLD,22f));
-        return label;
     }
 
     private static String display(BurnoutLabel label) {

@@ -22,10 +22,17 @@ final class LifestylePanel extends JPanel {
         schema = model.trainingReferences().schema();
         setBorder(BorderFactory.createEmptyBorder(16,20,16,20));
         var header = new JPanel(new GridLayout(0,1,0,4));
+        header.add(BurnStyle.title("Lifestyle plan"));
+        baseline.setForeground(BurnStyle.EMBER);
+        baseline.setFont(baseline.getFont().deriveFont(Font.BOLD));
         header.add(baseline);
         header.add(new JLabel("Lock factors you want to keep. Set the lowest and highest values you would consider."));
         var grid = new JPanel(new GridLayout(0,5,8,4));
-        for (String label : new String[]{"Factor","Current","Locked","Minimum","Maximum"}) grid.add(new JLabel(label));
+        for (String label : new String[]{"Factor","Current","Locked","Minimum","Maximum"}) {
+            var heading = new JLabel(label);
+            heading.setFont(heading.getFont().deriveFont(Font.BOLD));
+            grid.add(heading);
+        }
         for (String field : schema.getEditableFeatures()) {
             var row = new Controls(new JCheckBox(), new JLabel(), new JTextField(6), new JTextField(6));
             rows.put(field,row);
@@ -47,6 +54,7 @@ final class LifestylePanel extends JPanel {
         body.add(header,BorderLayout.NORTH);
         body.add(grid);
         var actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        BurnStyle.primary(find);
         actions.add(find); actions.add(cancel);
         body.add(actions,BorderLayout.SOUTH);
         add(body,BorderLayout.NORTH);
@@ -54,7 +62,15 @@ final class LifestylePanel extends JPanel {
         output.setLineWrap(true);
         output.setWrapStyleWord(true);
         output.setName("Plan result");
-        add(new JScrollPane(output));
+        output.setMargin(new Insets(8,0,6,0));
+        output.setFont(new Font("Dialog",Font.PLAIN,15));
+        var resultCard = new JPanel(new BorderLayout());
+        BurnStyle.card(resultCard);
+        resultCard.add(BurnStyle.title("Plan result"),BorderLayout.NORTH);
+        var resultScroll = new JScrollPane(output);
+        resultScroll.setBorder(null);
+        resultCard.add(resultScroll);
+        add(resultCard);
         find.setName("Find plan");
         find.addActionListener(e -> start());
         cancel.addActionListener(e -> { invalidateSearch(); output.setText("Search cancelled before completion."); });
@@ -138,6 +154,7 @@ final class LifestylePanel extends JPanel {
                     text.append("\nAlternatives evaluated: ").append(result.evaluated());
                     text.append("\nSearch uses training quartiles and up to three changes. Results describe this model on synthetic data.");
                     output.setText(text.toString());
+                    output.setCaretPosition(0);
                 } catch (ExecutionException ex) { output.setText("Search failed. Try again."); }
                 catch (InterruptedException ex) { Thread.currentThread().interrupt(); output.setText("Search interrupted."); }
             }
