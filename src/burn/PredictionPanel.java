@@ -9,6 +9,7 @@ import javax.swing.event.*;
 
 public final class PredictionPanel extends JPanel {
     private static final Color ACCENT = new Color(160,67,24);
+    private final java.util.function.Consumer<SwingWorker<PredictionSession,Void>> schedule;
     private final ModelBundle model;
     private final FeatureSchema schema;
     private final Map<String,JComponent> editors = new LinkedHashMap<>();
@@ -21,7 +22,12 @@ public final class PredictionPanel extends JPanel {
     private long revision;
 
     public PredictionPanel(ModelBundle model) {
+        this(model, SwingWorker::execute);
+    }
+
+    PredictionPanel(ModelBundle model, java.util.function.Consumer<SwingWorker<PredictionSession,Void>> schedule) {
         super(new BorderLayout(20,12));
+        this.schedule = schedule;
         this.model = model;
         schema = model.trainingReferences().schema();
         setBorder(BorderFactory.createEmptyBorder(18,20,16,20));
@@ -180,7 +186,7 @@ public final class PredictionPanel extends JPanel {
         }
         var snapshot = Map.copyOf(input);
         message.setText("Predicting…");
-        new SwingWorker<PredictionSession,Void>() {
+        schedule.accept(new SwingWorker<PredictionSession,Void>() {
             protected PredictionSession doInBackground() {
                 return new PredictionSession(snapshot,model.modelVersion(),model.predict(snapshot));
             }
@@ -198,6 +204,6 @@ public final class PredictionPanel extends JPanel {
                 } catch (ExecutionException ex) { message.setText("Prediction failed: "+ex.getCause().getMessage()); }
                 catch (InterruptedException ex) { Thread.currentThread().interrupt(); message.setText("Prediction interrupted."); }
             }
-        }.execute();
+        });
     }
 }
