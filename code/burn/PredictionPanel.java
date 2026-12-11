@@ -12,6 +12,7 @@ public final class PredictionPanel extends JPanel {
     private final ModelBundle model;
     private final FeatureSchema schema;
     private final Map<String,JComponent> editors = new LinkedHashMap<>();
+    private final Set<String> answeredScales = new HashSet<>();
     private final Map<String,JLabel> errors = new LinkedHashMap<>();
     private final Map<String,JToggleButton> groups = new HashMap<>();
     private final Map<String,JLabel> progress = new HashMap<>();
@@ -207,17 +208,34 @@ public final class PredictionPanel extends JPanel {
             int step = def.type()==FeatureSchema.Type.DECIMAL ? 10 : 1;
             int min = def.min()*step;
             int max = def.max()*step;
-            var slider = new JSlider(min,max,(min+max)/2);
+            var slider = new JSlider(min,max,min);
             slider.setUI(new BurnStyle.ScaleUI(slider));
-            slider.setToolTipText("Use the arrow keys to adjust one step.");
-            Runnable update = () -> value.setText((step==10 || scaledScore(def)) ? Double.toString(slider.getValue()/10.0) : Integer.toString(slider.getValue()));
-            update.run();
-            slider.addChangeListener(e -> { update.run(); edited(field); });
+            slider.setToolTipText("Click or use the arrow keys to choose a value. Home selects the minimum.");
+            value.setName(field+" value");
+            value.setText("Not selected");
+            Runnable selectValue = () -> {
+                answeredScales.add(field);
+                value.setText((step==10 || scaledScore(def)) ? Double.toString(slider.getValue()/10.0) : Integer.toString(slider.getValue()));
+                edited(field);
+            };
+            slider.addChangeListener(e -> selectValue.run());
+            slider.addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override public void mousePressed(java.awt.event.MouseEvent e) {
+                    if (SwingUtilities.isLeftMouseButton(e) && !answeredScales.contains(field)) selectValue.run();
+                }
+            });
+            // A slider at its minimum has no change event when Home or Left is pressed.
+            for (String key : List.of("minScroll","negativeUnitIncrement","negativeBlockIncrement")) {
+                Action original = slider.getActionMap().get(key);
+                if (original == null) continue;
+                slider.getActionMap().put(key,new AbstractAction() {
+                    public void actionPerformed(java.awt.event.ActionEvent e) {
+                        original.actionPerformed(e);
+                        if (!answeredScales.contains(field)) selectValue.run();
+                    }
+                });
+            }
             editor = slider;
-        } else if (type.equals("Yes or no")) {
-            var toggle = new JToggleButton("No");
-            toggle.addItemListener(e -> { toggle.setText(toggle.isSelected() ? "Yes" : "No"); edited(field); });
-            editor = toggle;
         } else {
             var choices = switch (field) {
                 case "Stress_Level" -> List.of("Low","Moderate","High");
@@ -296,10 +314,10 @@ public final class PredictionPanel extends JPanel {
 
     private Object editorValue(String field, JComponent editor) {
         if (editor instanceof JSlider slider) {
+            if (!answeredScales.contains(field)) return null;
             if (schema.getDefinition(field).type()==FeatureSchema.Type.DECIMAL) return slider.getValue()/10.0;
             return slider.getValue();
         }
-        if (editor instanceof JToggleButton toggle) return toggle.isSelected() ? "Yes" : "No";
         if (editor instanceof JTextField text) return text.getText().trim();
         return ((JComboBox<?>)editor).getSelectedItem();
     }

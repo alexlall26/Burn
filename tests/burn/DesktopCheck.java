@@ -24,7 +24,10 @@ public final class DesktopCheck {
         if (editor instanceof JSlider slider) {
             double value = Double.parseDouble(raw.toString());
             int step = schema.getDefinition(field).type()==FeatureSchema.Type.DECIMAL ? 10 : 1;
-            slider.setValue((int)Math.round(value*step));
+            int target = (int)Math.round(value*step);
+            if (target == slider.getMinimum()) {
+                slider.getActionMap().get("minScroll").actionPerformed(new java.awt.event.ActionEvent(slider,0,"Home"));
+            } else slider.setValue(target);
         } else if (editor instanceof JToggleButton toggle) {
             if (toggle.isSelected()!=raw.toString().equals("Yes")) toggle.doClick(0);
         } else if (editor instanceof JTextField text) text.setText(raw.toString());
@@ -49,6 +52,18 @@ public final class DesktopCheck {
         var panel = onScreen(() -> {
             require(!tabs.isEnabledAt(1) && !tabs.isEnabledAt(2),"dependent tabs disabled at startup");
             var view = (PredictionPanel)tabs.getComponentAt(0);
+            for (var group : Map.of("Background","0/4","Work","0/8","Mental well-being","0/8","Daily habits","0/12").entrySet())
+                require(((JLabel)named(view,group.getKey()+" progress")).getText().equals(group.getValue()),group.getKey()+" starts at zero");
+            for (String field : model.trainingReferences().schema().getPredictionFeatures()) {
+                if (named(view,field) instanceof JSlider slider) {
+                    require(slider.getValue()==slider.getMinimum(),"initial position: "+field);
+                    require(((JLabel)named(view,field+" value")).getText().equals("Not selected"),"unanswered: "+field);
+                }
+            }
+            ((JButton)named(view,"Predict")).doClick(0);
+            require(((JLabel)named(view,"Age error")).getText().equals("Required"),"untouched age is required");
+            enter(view,model.trainingReferences().schema(),"Age",18);
+            require(((JLabel)named(view,"Age value")).getText().equals("18"),"deliberate minimum");
             for (String field : properties.stringPropertyNames()) {
                 enter(view,model.trainingReferences().schema(),field,properties.getProperty(field));
             }
