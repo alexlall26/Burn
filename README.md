@@ -1,5 +1,9 @@
 # Burn
 
+## Open Burn on Windows (64-bit)
+
+Choose **Code → Download ZIP** on GitHub, select **Extract All** in File Explorer, and open the extracted folder containing this README. Double-click **Burn.exe**. The first launch unpacks the included Java runtime, trained model, and application into your local app cache. Keep the accompanying `windows` folder beside the launcher.
+
 Burn is a Java course project using a synthetic burnout dataset. The current implementation reads and validates the 40-column CSV, preserves original values and splits accepted records by observed risk. It reserves 20% per class (rounded) using seed 42.
 
 The Java classifier is in `code/burn/`. Unit, component, and Swing system checks are in `tests/burn/`. The full suite uses the original CSV and an approved model. See the A3 test commands below.
