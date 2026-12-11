@@ -12,6 +12,10 @@ final class LifestylePanel extends JPanel {
     private final PlanSearchService service;
     private final JButton find = new JButton("Find plan"), cancel = new JButton("Cancel search");
     private final JTextArea output = new JTextArea(9,40);
+    private final CardLayout views = new CardLayout();
+    private final JPanel pages = new JPanel(views);
+    private final JPanel navigation = new JPanel(new FlowLayout(FlowLayout.LEFT,6,0));
+    private final JLabel planTitle = BurnStyle.title("Plan result");
     private final JLabel baseline = new JLabel();
     private PredictionSession session;
     private SwingWorker<PlanSearchService.Result,Void> worker;
@@ -70,10 +74,13 @@ final class LifestylePanel extends JPanel {
         output.setFont(new Font("Dialog",Font.PLAIN,15));
         var resultCard = new JPanel(new BorderLayout());
         BurnStyle.card(resultCard);
-        resultCard.add(BurnStyle.title("Plan result"),BorderLayout.NORTH);
+        resultCard.add(planTitle,BorderLayout.NORTH);
         var resultScroll = new JScrollPane(output);
         resultScroll.setBorder(null);
-        resultCard.add(resultScroll);
+        pages.add(resultScroll,"details");
+        resultCard.add(pages);
+        navigation.setOpaque(false);
+        resultCard.add(navigation,BorderLayout.SOUTH);
         add(resultCard);
         find.setName("Find plan");
         find.addActionListener(e -> start());
@@ -108,6 +115,7 @@ final class LifestylePanel extends JPanel {
 
     private void constraintsChanged() {
         invalidateSearch();
+        resetResult();
         output.setText(session != null && session.result().label() == BurnoutLabel.LOW ?
                 "Low is already the lowest category." : "");
         for (var row : rows.values()) {
@@ -116,7 +124,90 @@ final class LifestylePanel extends JPanel {
         }
     }
 
+    private void resetResult() {
+        views.show(pages,"details");
+        while (pages.getComponentCount() > 1) pages.remove(1);
+        navigation.removeAll();
+        navigation.setVisible(false);
+        planTitle.setText("Plan result");
+    }
+
+    private static String nameOf(String field) {
+        return field.replace('_',' ');
+    }
+
+    private static String risk(BurnoutLabel label) {
+        return label.name().charAt(0) + label.name().substring(1).toLowerCase(Locale.ROOT);
+    }
+
+    private void addPage(String name, String html) {
+        var content = new JEditorPane("text/html","<html><body style='font-family:sans-serif;color:white;background:#393734;margin:5px'>" + html + "</body></html>");
+        content.setEditable(false);
+        content.setBackground(BurnStyle.SURFACE);
+        content.getAccessibleContext().setAccessibleName(name);
+        content.setCaretPosition(0);
+        var scroll = new JScrollPane(content);
+        scroll.setBorder(null);
+        pages.add(scroll,name);
+    }
+
+    private void pageButton(String title,String page) {
+        var button = new JButton(title);
+        button.setName(title);
+        button.addActionListener(e -> {
+            views.show(pages,page);
+            planTitle.setText(title);
+            for (Component c : navigation.getComponents()) c.setEnabled(c != button);
+        });
+        navigation.add(button);
+    }
+
+    private void presentPlan(PlanSearchService.Result result, PredictionSession submitted,
+                             Map<String,PlanSearchService.Limit> limits) {
+        var summary = new StringBuilder();
+        for (var change : result.changes()) summary.append("<b style='font-size:16pt;color:#ffaf80'>")
+                .append(nameOf(change.field())).append(" &nbsp; ").append(change.from()).append(" → ")
+                .append(change.to()).append("</b><br>");
+        summary.append("Predicted risk &nbsp; <b>").append(risk(submitted.result().label()))
+                .append(" → ").append(risk(result.prediction().label())).append("</b><br>");
+        var locks = new StringJoiner(", ");
+        limits.forEach((field,limit) -> {
+            if (limit.locked()) locks.add(nameOf(field) + " at " + submitted.input().get(field));
+        });
+        if (locks.length() > 0) summary.append("Kept as requested &nbsp; ").append(locks).append("<br>");
+        summary.append(result.alternatives().size()).append(" of ").append(result.evaluated())
+                .append(" candidate plans lowered the model’s prediction.");
+        addPage("summary",summary.toString());
+        pageButton("Selected plan","summary");
+        if (result.alternatives().size() > 1) {
+            var table = new StringBuilder("<table cellpadding='4'><tr><th align='left'>Change tested</th><th>Current</th><th>Tested value</th><th>Predicted risk</th></tr>");
+            var ordered = new ArrayList<>(result.alternatives());
+            ordered.sort(Comparator.comparing(candidate -> !candidate.changes().equals(result.changes())));
+            for (var candidate : ordered) {
+                var fields = new StringJoiner("<br>");
+                var current = new StringJoiner("<br>");
+                var targets = new StringJoiner("<br>");
+                for (var change : candidate.changes()) {
+                    fields.add(nameOf(change.field())); current.add(change.from().toString()); targets.add(change.to().toString());
+                }
+                table.append("<tr><td>").append(fields);
+                if (candidate.changes().equals(result.changes())) table.append(" <b style='color:#ffaf80'>(selected)</b>");
+                table.append("</td><td>").append(current).append("</td><td>").append(targets).append("</td><td>")
+                        .append(risk(candidate.prediction().label())).append("</td></tr>");
+            }
+            table.append("</table>Each row is a separate plan. Burn prefers fewer changed factors, then the smallest change relative to training ranges. Ties use model votes and search order.");
+            addPage("compare",table.toString());
+            pageButton("Compare alternatives","compare");
+        }
+        pageButton("Search details","details");
+        navigation.setVisible(true);
+        ((JButton)navigation.getComponent(0)).doClick(0);
+        revalidate();
+        repaint();
+    }
+
     private void start() {
+        resetResult();
         var limits = new LinkedHashMap<String,PlanSearchService.Limit>();
         for (var entry : rows.entrySet()) {
             var def = schema.getDefinition(entry.getKey());
@@ -166,6 +257,7 @@ final class LifestylePanel extends JPanel {
                     text.append("\nBurn tries up to three changes using values from its training data. A lower category describes the model’s prediction for this example.");
                     output.setText(text.toString());
                     output.setCaretPosition(0);
+                    if (result.prediction() != null) presentPlan(result,submitted,limits);
                 } catch (ExecutionException ex) { output.setText("Search failed. Try again."); }
                 catch (InterruptedException ex) { Thread.currentThread().interrupt(); output.setText("Search interrupted."); }
             }

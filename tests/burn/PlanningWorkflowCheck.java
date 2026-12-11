@@ -90,7 +90,17 @@ public final class PlanningWorkflowCheck {
             if(bundle.predict(candidate).label()==MODERATE)successes++;
         }
         check(singles==5&&successes==2,"level results");
-        String out=output(start(service,limits));
+        var panel=start(service,limits);
+        String out=output(panel);
+        check(p.alternatives().size()==2 && interrupted.alternatives().isEmpty(),"only completed search alternatives");
+        onScreen(()->{
+            var compare=(JButton)named(panel,"Compare alternatives");
+            compare.doClick(0);
+            check(!compare.isEnabled(),"comparison page selected");
+            ((JButton)named(panel,"Selected plan")).doClick(0);
+            check(compare.isEnabled(),"return to selected plan");
+            return null;
+        });
         for(String text:List.of("HIGH → MODERATE","Physical Activity Hours: 2.0 → 4.0","Screen Time Hours: 10.0 → 8.0",
             "0.36667","0% / 100% / 0%","Alternatives evaluated: 14","model’s prediction","Meditation Minutes at 10")){
             check(out.contains(text),text);}

@@ -52,6 +52,12 @@ public final class DesktopCheck {
             for (String field : properties.stringPropertyNames()) {
                 enter(view,model.trainingReferences().schema(),field,properties.getProperty(field));
             }
+            for (String section : java.util.List.of("Background","Work","Mental well-being","Daily habits"))
+                require(((JLabel)named(view,section+" progress")).getText().endsWith(" complete"),section+" completion");
+            var income = (JTextField)named(view,"Monthly_Income_USD");
+            income.setText("invalid");
+            require(((JLabel)named(view,"Work progress")).getText().equals("7/8"),"invalid income clears completion");
+            income.setText(properties.getProperty("Monthly_Income_USD"));
             ((JButton)named(view,"Predict")).doClick(0);
             return view;
         });

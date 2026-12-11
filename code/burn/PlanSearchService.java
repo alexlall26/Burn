@@ -8,7 +8,8 @@ import burn.RandomForestPredictor.Prediction;
 final class PlanSearchService {
     record Limit(boolean locked, double min, double max) {}
     record Change(String field, Number from, Number to) {}
-    record Result(String message, List<Change> changes, Prediction prediction, double distance, int evaluated) {}
+    record Candidate(List<Change> changes, Prediction prediction, double distance) {}
+    record Result(String message, List<Change> changes, Prediction prediction, double distance, int evaluated, List<Candidate> alternatives) {}
     private record Option(Change change, double distance) {}
     private final FeatureSchema schema;
     private final Map<String,ModelBundle.NumericSummary> statistics;
@@ -58,7 +59,7 @@ final class PlanSearchService {
                 state.choose(0,size,new ArrayList<>());
                 if (cancelled.getAsBoolean()) return state.stop("Search cancelled before completion.");
                 if (state.best != null)
-                    return new Result("Plan found", state.best.changes, state.best.prediction, state.best.distance, state.evaluated);
+                    return new Result("Plan found", state.best.changes, state.best.prediction, state.best.distance, state.evaluated, List.copyOf(state.successes));
             }
         } catch (RuntimeException ex) {
             return state.stop("Candidate evaluation failed. Run the search again.");
@@ -70,7 +71,8 @@ final class PlanSearchService {
         final PredictionSession session;
         final BooleanSupplier cancelled;
         final List<List<Option>> grid = new ArrayList<>();
-        Result best;
+        final List<Candidate> successes = new ArrayList<>();
+        Candidate best;
         double bestVotes;
         int evaluated;
 
@@ -79,7 +81,7 @@ final class PlanSearchService {
             this.cancelled = cancelled;
         }
 
-        Result stop(String message) { return new Result(message,List.of(),null,0,evaluated); }
+        Result stop(String message) { return new Result(message,List.of(),null,0,evaluated,List.of()); }
 
         // Choose fields first, then ascending target values. Full ties retain the first candidate.
         void choose(int start, int remaining, List<List<Option>> fields) {
@@ -110,11 +112,13 @@ final class PlanSearchService {
             var candidate = predict.apply(profile);
             evaluated++;
             if (candidate.label().compareTo(session.result().label()) >= 0) return;
+            var plan = new Candidate(List.copyOf(changes),candidate,distance);
+            successes.add(plan);
             var votes = candidate.voteFractions();
             double weighted = votes.get(BurnoutLabel.MODERATE) + 2 * votes.get(BurnoutLabel.HIGH);
             if (best == null || distance < best.distance - 1e-12 ||
                     (Math.abs(distance-best.distance) <= 1e-12 && weighted < bestVotes - 1e-12)) {
-                best = new Result("Plan found", List.copyOf(changes),candidate,distance,evaluated);
+                best = plan;
                 bestVotes = weighted;
             }
         }

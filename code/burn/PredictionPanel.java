@@ -14,6 +14,8 @@ public final class PredictionPanel extends JPanel {
     private final Map<String,JComponent> editors = new LinkedHashMap<>();
     private final Map<String,JLabel> errors = new LinkedHashMap<>();
     private final Map<String,JToggleButton> groups = new HashMap<>();
+    private final Map<String,JLabel> progress = new HashMap<>();
+    private static final Color COMPLETE = new Color(153,223,178);
     private final JLabel result = new JLabel("Enter your profile");
     private final Map<BurnoutLabel,JProgressBar> bars = new EnumMap<>(BurnoutLabel.class);
     private final JLabel nextStep = new JLabel("<html><b>Your prediction is ready.</b><br>"
@@ -43,6 +45,12 @@ public final class PredictionPanel extends JPanel {
             toggle.setFont(toggle.getFont().deriveFont(Font.BOLD,15f));
             toggle.setBorder(BurnStyle.padding(9,12));
             toggle.setHorizontalAlignment(SwingConstants.LEFT);
+            var count = new JLabel();
+            count.setName(name+" progress");
+            count.setFont(count.getFont().deriveFont(Font.PLAIN,13f));
+            toggle.setLayout(new BorderLayout());
+            toggle.add(count,BorderLayout.EAST);
+            progress.put(name,count);
             var body = new JPanel();
             body.setLayout(new BoxLayout(body,BoxLayout.Y_AXIS));
             body.setVisible(toggle.isSelected());
@@ -94,6 +102,7 @@ public final class PredictionPanel extends JPanel {
                 section.getValue().add(grid);
             }
         }
+        sections.keySet().forEach(this::updateProgress);
         var top = new JPanel(new BorderLayout(0,10));
         var heading = new JPanel(new BorderLayout());
         heading.add(BurnStyle.title("Your profile"));
@@ -276,6 +285,7 @@ public final class PredictionPanel extends JPanel {
     }
 
     private void edited(String field) {
+        updateProgress(group(field));
         revision++;
         setSession(null);
         result.setText("Awaiting prediction");
@@ -284,19 +294,65 @@ public final class PredictionPanel extends JPanel {
         message.setText("Select Predict when ready.");
     }
 
+    private Object editorValue(String field, JComponent editor) {
+        if (editor instanceof JSlider slider) {
+            if (schema.getDefinition(field).type()==FeatureSchema.Type.DECIMAL) return slider.getValue()/10.0;
+            return slider.getValue();
+        }
+        if (editor instanceof JToggleButton toggle) return toggle.isSelected() ? "Yes" : "No";
+        if (editor instanceof JTextField text) return text.getText().trim();
+        return ((JComboBox<?>)editor).getSelectedItem();
+    }
+
+    private void updateProgress(String section) {
+        int valid = 0;
+        int total = 0;
+        for (var entry : editors.entrySet()) {
+            String field = entry.getKey();
+            if (!group(field).equals(section)) continue;
+            total++;
+            Object value = editorValue(field,entry.getValue());
+            if (value == null || value.toString().isBlank()) continue;
+            try {
+                schema.getDefinition(field).parse(value.toString());
+                valid++;
+            } catch (IllegalArgumentException | ArithmeticException ignored) {
+                // The editable field may temporarily hold an incomplete value.
+            }
+        }
+        boolean complete = valid == total && total > 0;
+        var count = progress.get(section);
+        count.setText(valid + "/" + total + (complete ? " complete" : ""));
+        count.setForeground(complete ? COMPLETE : Color.WHITE);
+        var header = groups.get(section);
+        header.setIcon(complete ? Marker.COMPLETE : Marker.OPEN);
+        header.getAccessibleContext().setAccessibleDescription(count.getText());
+    }
+
+    private enum Marker implements Icon {
+        OPEN, COMPLETE;
+        public int getIconWidth() { return 22; }
+        public int getIconHeight() { return 18; }
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            var ink = (Graphics2D)g.create();
+            ink.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+            ink.setStroke(new BasicStroke(2));
+            if (this == COMPLETE) {
+                ink.setColor(PredictionPanel.COMPLETE);
+                ink.fillOval(x,y,17,17);
+                ink.setColor(new Color(31,51,38));
+                ink.drawPolyline(new int[]{x+4,x+7,x+13},new int[]{y+8,y+11,y+5},3);
+            } else {
+                ink.setColor(Color.LIGHT_GRAY);
+                ink.drawOval(x+1,y+1,15,15);
+            }
+            ink.dispose();
+        }
+    }
+
     private void submit() {
         var input = new LinkedHashMap<String,Object>();
-        editors.forEach((name,editor) -> {
-            var def = schema.getDefinition(name);
-            Object raw;
-            if (editor instanceof JSlider slider) {
-                if (def.type()==FeatureSchema.Type.DECIMAL) raw = slider.getValue()/10.0;
-                else raw = slider.getValue();
-            } else if (editor instanceof JToggleButton toggle) raw = toggle.isSelected() ? "Yes" : "No";
-            else if (editor instanceof JTextField text) raw = text.getText().trim();
-            else raw = ((JComboBox<?>)editor).getSelectedItem();
-            input.put(name,raw);
-        });
+        editors.forEach((field,editor) -> input.put(field,editorValue(field,editor)));
         submit(input);
     }
 
