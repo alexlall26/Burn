@@ -10,22 +10,68 @@ The Java classifier is in `code/burn/`. Unit, component, and Swing system checks
 
 ## Compile and run
 
-From the project root with JDK 17 or newer:
+### Windows PowerShell
 
-```
-mkdir out
-javac -d out code/burn/*.java tests/burn/*.java
-# Copy the four mascot PNGs after compiling (Windows Command Prompt)
-copy code\burn\*.png out\burn\
-# On macOS or Linux, use: cp code/burn/*.png out/burn/
+Use a JDK with `javac`, `java`, and `jar` on your PATH (Java 21 is the tested version). Extract the entire GitHub ZIP. In File Explorer, open the folder containing `README.md`, `code`, `tests`, and `windows`. Type `powershell` in its address bar and press Enter.
+
+**1. Compile and check.** Paste this block into PowerShell. Both checks should print `PASS`.
+
+```powershell
+New-Item -ItemType Directory -Path .\out -Force | Out-Null
+javac -encoding UTF-8 -d out code/burn/*.java tests/burn/*.java
+if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
+Copy-Item .\code\burn\*.png .\out\burn\ -Force
 java -cp out burn.PartitionCheck
 java -cp out burn.LoaderCheck
-java -cp out burn.InspectDataset "path/to/dataset.csv"
 ```
 
-The two checks exercise Assignment 3 UT-01. The last command reads your own CSV and prints accepted and rejected totals, the first ten errors, and training/test counts per label. Blank predictor values are retained until training-only imputation. Each input record occupies one line. The original CSV stays on disk unchanged.
+**2. Get the included model.** Run this block once. It extracts the trained model from the downloaded package and places `Burn.burn` beside this README. If the file is already there, the block skips extraction.
 
-## Run a prediction
+```powershell
+if (!(Test-Path -LiteralPath .\Burn.burn -PathType Leaf)) {
+    $parts = Get-ChildItem .\windows\pkg-* -File | Sort-Object Name
+    if (!$parts) { throw 'Extract the entire GitHub ZIP, including the windows folder.' }
+    $files = ($parts | ForEach-Object { "windows\$($_.Name)" }) -join '+'
+    cmd.exe /c "copy /b /y $files out\Burn-package.zip" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Could not assemble Burn-package.zip.' }
+    Push-Location .\out
+    try {
+        jar xf Burn-package.zip Burn/app/Burn.burn
+        if ($LASTEXITCODE -ne 0) { throw 'Could not extract the model.' }
+        Copy-Item -LiteralPath .\Burn\app\Burn.burn -Destination ..\Burn.burn -ErrorAction Stop
+    } finally {
+        Pop-Location
+    }
+}
+```
+
+**3. Open Burn.** From the same folder, run this command. For subsequent launches, repeat just this step.
+
+```powershell
+java -cp out burn.BurnApp .\Burn.burn
+```
+
+The Prediction tab opens with all four section counters at zero. Burn loads the saved model on each launch. The CSV is only needed for dataset inspection or training.
+
+### macOS or Linux terminal
+
+From the extracted repository root with JDK 21 and `unzip` installed:
+
+```sh
+mkdir -p out
+javac -encoding UTF-8 -d out code/burn/*.java tests/burn/*.java
+cp code/burn/*.png out/burn/
+java -cp out burn.PartitionCheck
+java -cp out burn.LoaderCheck
+if [ ! -f Burn.burn ]; then
+  cat windows/pkg-* > out/Burn-package.zip &&
+    unzip -p out/Burn-package.zip Burn/app/Burn.burn > out/model.tmp &&
+    mv out/model.tmp Burn.burn
+fi
+java -cp out burn.BurnApp Burn.burn
+```
+
+## Optional command-line prediction with your own CSV
 
 After compilation, run the prediction checks and the offline prediction workflow.
 
@@ -46,7 +92,9 @@ On the original 50,000-row dataset, the forest classified 8,084 of 10,000 held-o
 
 Vote fractions describe agreement among trees. This educational model is evaluated on synthetic data.
 
-## Train once and reuse a saved model
+## Optional training with your own CSV
+
+Replace `path/to/dataset.csv` with the actual CSV path when training a replacement model.
 
 ```
 java -Xmx1g -cp out burn.PredictProfile --save "path/to/dataset.csv" Burn.burn
@@ -56,23 +104,7 @@ java -cp out burn.ModelPersistenceCheck
 
 Saving requires held-out accuracy of at least 80%. A completed temporary file atomically replaces the destination. Loading checks the file format, schema and checksum. The bundle contains the fitted encoder, forest, model version, evaluation counts and original training references. Numeric ranges and quartiles are calculated once from those references when the bundle opens.
 
-At Swing startup, execute one worker and pass the returned model to each controller:
-
-```java
-new SwingModelLoader(modelPath, model -> {
-    // Construct the application's controllers with this same ModelBundle.
-}, error -> JOptionPane.showMessageDialog(frame, error.getMessage())).execute();
-```
-
-The worker loads off the event thread. Its callbacks run on the event thread. Use `model.predict(profile)` for the baseline and candidate profiles, `model.trainingReferences()` for lower-risk profile selection, and `model.referenceStatistics()` for matching ranges and lifestyle quartiles. The same instance can serve concurrent read-only requests.
-
-## Launch the Swing prediction screen
-
-Compile as above, then launch from the project root:
-
-```
-java -cp out burn.BurnApp Burn.burn
-```
+## Using the Swing prediction screen
 
 Enter all 32 fields across the four expandable sections and select **Predict**. Editing any value clears the current prediction. To reproduce the desktop check with the approved model, run:
 
