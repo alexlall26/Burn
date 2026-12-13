@@ -42,7 +42,7 @@ final class ComparisonPanel extends JPanel {
         recommendations.setWrapStyleWord(true);
         BurnStyle.card(adviceCard);
         recommendations.setOpaque(false);
-        var heading = new JLabel("Recommendations recorded for these matches");
+        var heading = BurnStyle.accent("Recommendations recorded for these matches");
         heading.setFont(heading.getFont().deriveFont(Font.BOLD));
         adviceCard.add(heading,BorderLayout.NORTH);
         adviceCard.add(recommendations);
@@ -115,21 +115,27 @@ final class ComparisonPanel extends JPanel {
             card.add(header,BorderLayout.NORTH);
             var detail = new JPanel(new GridLayout(0,1,0,5));
             detail.setOpaque(false);
-            detail.add(new JLabel("Your predicted risk: "+session.result().label()+"     Recorded risk: "+row.observedLabel()));
-            detail.add(new JLabel(String.format(Locale.ROOT,"Match distance: %.5f (closer to zero is more similar)",match.distance())));
+            var risk = BurnStyle.labelValue("Your predicted risk:",session.result().label().toString());
+            risk.add(Box.createHorizontalStrut(16));
+            risk.add(BurnStyle.labelValue("Recorded risk:",row.observedLabel().toString()));
+            detail.add(risk);
+            detail.add(BurnStyle.labelValue("Match distance:",String.format(Locale.ROOT,"%.5f (closer to zero is more similar)",match.distance())));
             Object advice = row.rawValues().get("AI_Wellness_Recommendation");
-            detail.add(new JLabel("Recorded recommendation: "+(advice==null ? "None recorded" : advice)));
+            detail.add(BurnStyle.labelValue("Recorded recommendation:",advice==null ? "None recorded" : advice.toString()));
             card.add(detail);
             var expand = new JToggleButton("Compare profile details");
             var extra = new JPanel(new BorderLayout());
             extra.setOpaque(false);
             extra.add(expand,BorderLayout.NORTH);
             var values = new JPanel(new GridLayout(0,3,8,2));
-            values.add(new JLabel("Factor")); values.add(new JLabel("Your profile")); values.add(new JLabel(alias));
+            for (JLabel columnHeading : List.of(BurnStyle.accent("Factor"), new JLabel("Your profile"), new JLabel(alias))) {
+                columnHeading.setFont(columnHeading.getFont().deriveFont(Font.BOLD));
+                values.add(columnHeading);
+            }
             var fields = new java.util.ArrayList<>(schema.getPredictionFeatures());
             fields.addAll(List.of("Burnout_Score","Absenteeism_Days","Mental_Health_Status"));
             for (String field : fields) {
-                values.add(new JLabel(field.replace('_',' ')));
+                values.add(BurnStyle.accent(field.replace('_',' ')));
                 values.add(new JLabel(session.input().containsKey(field) ? session.input().get(field).toString() : "—"));
                 values.add(new JLabel(java.util.Objects.toString(row.rawValues().get(field),"Unrecorded")));
             }

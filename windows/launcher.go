@@ -14,7 +14,7 @@ import (
 	"unsafe"
 )
 
-const version = "5dd3d47d2ff613c0b454381ce5c52ab8afadf84576142efec4259c9da65aadbc"
+const version = "81a74907ba17cef58e9a83329dc7c2f54a5a8859f024a624b2dd6d4ec8dec84d"
 
 func install(root string) (string, error) {
 	dst := filepath.Join(root, version)

@@ -12,6 +12,21 @@ final class BurnStyle {
     static final Color LINE = new Color(97,92,86);
     static final Color EMBER = new Color(255,153,94);
 
+    static JLabel accent(String text) {
+        var label = new JLabel(text);
+        label.setForeground(EMBER);
+        return label;
+    }
+
+    static JPanel labelValue(String label, String value) {
+        var row = new JPanel(new FlowLayout(FlowLayout.LEFT,0,0));
+        row.setOpaque(false);
+        row.add(accent(label));
+        row.add(Box.createHorizontalStrut(5));
+        row.add(new JLabel(value));
+        return row;
+    }
+
     static void install() {
         for (var key : new java.util.ArrayList<>(UIManager.getLookAndFeelDefaults().keySet())) {
             if (!(key instanceof String name)) continue;

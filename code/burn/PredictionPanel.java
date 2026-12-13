@@ -85,10 +85,10 @@ public final class PredictionPanel extends JPanel {
                         "A little less than moderately", "Moderately", "A little more than moderately",
                         "Quite a bit", "A lot", "A great deal", "As much as possible"};
                 for (int row = 0; row < 6; row++) {
-                    guide.add(new JLabel(row + "   " + descriptions[row]));
+                    guide.add(BurnStyle.labelValue(String.valueOf(row),descriptions[row]));
                     int right = row + 6;
                     if (right < descriptions.length)
-                        guide.add(new JLabel(right + "   " + descriptions[right]));
+                        guide.add(BurnStyle.labelValue(String.valueOf(right),descriptions[right]));
                 }
                 section.getValue().add(guide);
             }
