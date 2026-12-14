@@ -103,8 +103,13 @@ public final class ComparisonWorkflowCheck {
                 var row=rows.stream().filter(r->r.personId()==id).findFirst().orElseThrow();
                 var card=(Container)cards.getComponent(i++);check(card.getName().equals("Profile "+id),"order");
                 var labels=new ArrayList<String>();texts(card,labels);
-                check(labels.contains("Your predicted risk: HIGH     Recorded risk: "+row.observedLabel()),"risks");
-                check(labels.stream().anyMatch(s->s.contains(id==8?"distance: 0.00000":"distance: 0.01538")),"distance");
+                int predicted = labels.indexOf("Your predicted risk:");
+                int recorded = labels.indexOf("Recorded risk:");
+                int distance = labels.indexOf("Match distance:");
+                check(predicted >= 0 && "HIGH".equals(labels.get(predicted + 1)), "predicted risk");
+                check(recorded >= 0 && row.observedLabel().toString().equals(labels.get(recorded + 1)), "recorded risk");
+                String expected = id == 8 ? "0.00000" : "0.01538";
+                check(distance >= 0 && labels.get(distance + 1).startsWith(expected + " "), "distance");
                 for(String f:schema.getPredictionFeatures()){
                     int j=labels.indexOf(f.replace('_',' '));
                     check(j>=0&&labels.get(j+1).equals(user.get(f).toString())&&labels.get(j+2).equals(row.rawValues().get(f).toString()),f);}
