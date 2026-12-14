@@ -6,7 +6,9 @@ Choose **Code → Download ZIP** on GitHub, select **Extract All** in File Explo
 
 Burn is a Java course project using a synthetic burnout dataset. The current implementation reads and validates the 40-column CSV, preserves original values and splits accepted records by observed risk. It reserves 20% per class (rounded) using seed 42.
 
-The Java classifier is in `code/burn/`. Unit, component, and Swing system checks are in `tests/burn/`. The full suite uses the original CSV and an approved model. See the A3 test commands below.
+The Java classifier is in `code/burn/`. Unit, component, and Swing system checks are in `tests/burn/`.
+
+To retrain the model or run the full test suite, download the [Mental Health & Burnout Prediction Dataset from Kaggle](https://www.kaggle.com/datasets/mobeenfatimah/mental-health-and-burnout-prediction-dataset) and extract the CSV. The packaged app runs without the CSV. See the A3 test commands below.
 
 ## Compile and run
 
